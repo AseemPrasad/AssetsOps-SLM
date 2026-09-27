@@ -1,4 +1,5 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -25,12 +26,30 @@ async def lifespan(app: FastAPI):
 
 from packages.auth.middleware import RateLimitMiddleware, RequestSizeLimitMiddleware
 
+from packages.observability.logging import setup_structured_logging
+from packages.observability.metrics import record_request_metrics
+
+setup_structured_logging("assetops-slm-edge")
+
 app = FastAPI(
     title="AssetOps-SLM Edge API",
     version=settings.VERSION,
     description="Edge API service for Industrial Anomaly Investigation Engine",
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def prometheus_metrics_middleware(request, call_next):
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    latency_sec = time.perf_counter() - start_time
+    record_request_metrics(
+        method=request.method,
+        endpoint=request.url.path,
+        status_code=response.status_code,
+        duration_sec=latency_sec,
+    )
+    return response
 
 app.add_middleware(
     CORSMiddleware,

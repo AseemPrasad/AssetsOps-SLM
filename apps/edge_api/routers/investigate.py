@@ -242,8 +242,25 @@ async def run_investigation(
                 "error_status": inv_result.error_details if is_fallback else None,
             },
         )
+
+        # Queue selective non-raw outbox sync event
+        from packages.outbox.sync_service import EventOutboxService
+        outbox_svc = EventOutboxService()
+        await outbox_svc.record_outbox_event(
+            db=db,
+            aggregate_type="INVESTIGATION",
+            aggregate_id=investigation_id,
+            event_type="INVESTIGATION_COMPLETED",
+            payload={
+                "asset_id": req.asset_id,
+                "status": inv_result.status,
+                "fallback": is_fallback,
+                "latency_ms": latency_ms,
+            },
+            event_id=f"EVT-{investigation_id}",
+        )
     except Exception as audit_err:
-        logger.error(f"Audit log recording failed: {audit_err}")
+        logger.error(f"Audit / outbox log recording failed: {audit_err}")
 
     # 5. Return Structured Response
     return InvestigateResponse(

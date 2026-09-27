@@ -40,6 +40,22 @@ async def export_audit_jsonl_endpoint(db: AsyncSession = Depends(get_db)):
     return Response(content=jsonl_content, media_type="application/x-jsonlines")
 
 
+@router.get("/metrics")
+async def get_prometheus_metrics():
+    """Exposes standard Prometheus scrape endpoint."""
+    from packages.observability.metrics import get_prometheus_metrics_payload
+    content, media_type = get_prometheus_metrics_payload()
+    return Response(content=content, media_type=media_type)
+
+
+@router.post("/simulate_fault")
+async def simulate_fault_endpoint(fault_type: str, enabled: bool):
+    """Fault injection endpoint for offline resilience testing."""
+    from packages.observability.fault_injector import fault_injector
+    fault_injector.set_fault(fault_type, enabled)
+    return {"fault_type": fault_type, "enabled": enabled, "status": "FAULT_INJECTED"}
+
+
 @router.get("/metrics/dashboard")
 async def get_metrics_dashboard(db: AsyncSession = Depends(get_db)):
     """
