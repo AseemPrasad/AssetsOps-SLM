@@ -84,8 +84,8 @@ async def test_control_plane_endpoints():
 async def test_staged_rollout_engine_canary_and_rollback():
     await init_db()
     async with AsyncSessionLocal() as session:
-        # Seed Deployment & Gateway
-        deployment_id = "DEP-ROLLOUT-001"
+        import uuid
+        deployment_id = f"DEP-ROLLOUT-{uuid.uuid4().hex[:6].upper()}"
         deployment = Deployment(
             deployment_id=deployment_id,
             manifest_id="MOD-001",

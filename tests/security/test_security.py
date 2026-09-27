@@ -142,3 +142,48 @@ async def test_architectural_no_write_control_interfaces():
         assert "control" not in clean_method
         assert "stop" not in clean_method
         assert "start" not in clean_method
+
+
+@pytest.mark.asyncio
+async def test_sql_injection_rejection_in_asset_id():
+    """Verify regex pattern validation rejects SQL injection payloads in asset_id."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        sql_payload = "PUMP-101'; DROP TABLE users; --"
+        res = await ac.post("/api/v1/investigate", json={"asset_id": sql_payload, "query_text": "Check status"})
+        assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_oversized_request_payload_rejection():
+    """Verify HTTP 413 Request Entity Too Large middleware enforcement."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        large_query = "A" * (150 * 1024)
+        res = await ac.post(
+            "/api/v1/investigate",
+            json={"asset_id": "PUMP-101", "query_text": large_query},
+            headers={"Content-Length": str(len(large_query))},
+        )
+        assert res.status_code == 413
+
+
+@pytest.mark.asyncio
+async def test_invalid_model_manifest_and_corrupt_checksum_rejection(tmp_path):
+    """Verify state manager rejects corrupt checksum and invalid manifest."""
+    from packages.model_lifecycle.state_manager import EdgeModelStateManager, ModelManifest
+    import os
+
+    manager = EdgeModelStateManager(base_dir=str(tmp_path))
+    candidate_path = os.path.join(str(tmp_path), "corrupt.bin")
+    with open(candidate_path, "wb") as f:
+        f.write(b"CORRUPTED_MODEL_WEIGHTS")
+
+    bad_manifest = ModelManifest(
+        model_id="MOD-BAD",
+        version="1.0.0",
+        checksum="0000000000000000000000000000000000000000000000000000000000000000",
+    )
+
+    with pytest.raises(ValueError, match="Checksum mismatch"):
+        await manager.update_model_sequence(candidate_path, bad_manifest)
