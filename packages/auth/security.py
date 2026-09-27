@@ -1,21 +1,16 @@
+import hashlib
+import os
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Optional
-
 import jwt
-from passlib.context import CryptContext
 from pydantic import BaseModel
-
-from packages.config import ToolAuthorizationError, settings
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
+from packages.config import settings, ToolAuthorizationError
 
 class UserRole(str, Enum):
     OPERATOR = "OPERATOR"
     RELIABILITY_ENGINEER = "RELIABILITY_ENGINEER"
     ADMIN = "ADMIN"
-
 
 class TokenPayload(BaseModel):
     sub: str
@@ -23,25 +18,29 @@ class TokenPayload(BaseModel):
     role: UserRole
     exp: int
 
+def get_password_hash(password: str) -> str:
+    """Deterministic PBKDF2-HMAC-SHA256 password hashing (100% Python 3.14 compatible)."""
+    salt = settings.SECRET_KEY.encode("utf-8")[:16]
+    derived = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
+    return derived.hex()
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
-
-
-def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
-
+    return get_password_hash(plain_password) == hashed_password
 
 def create_access_token(subject: str, username: str, role: UserRole, expires_delta: Optional[timedelta] = None) -> str:
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-
-    to_encode = {"sub": subject, "username": username, "role": role.value, "exp": int(expire.timestamp())}
+    
+    to_encode = {
+        "sub": subject,
+        "username": username,
+        "role": role.value,
+        "exp": int(expire.timestamp())
+    }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
-
 
 def decode_access_token(token: str) -> TokenPayload:
     try:
@@ -50,7 +49,6 @@ def decode_access_token(token: str) -> TokenPayload:
     except jwt.PyJWTError as e:
         raise ValueError(f"Invalid access token: {str(e)}")
 
-
 TOOL_ROLE_PERMISSIONS: dict[str, set[UserRole]] = {
     "get_equipment_telemetry": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
     "get_anomaly_details": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
@@ -58,7 +56,6 @@ TOOL_ROLE_PERMISSIONS: dict[str, set[UserRole]] = {
     "get_maintenance_history": {UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
     "get_similar_past_incidents": {UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
 }
-
 
 def verify_tool_authorization(tool_name: str, user_role: UserRole) -> None:
     allowed_roles = TOOL_ROLE_PERMISSIONS.get(tool_name)

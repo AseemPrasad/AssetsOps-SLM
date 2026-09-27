@@ -1,13 +1,15 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
-from sqlalchemy import (
-    String, Float, Boolean, DateTime, Integer, Text, JSON, Index, CheckConstraint, ForeignKey
-)
+
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from database.connection import Base
+
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
 
 # 1. User
 class User(Base):
@@ -20,9 +22,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="OPERATOR")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
-    __table_args__ = (
-        CheckConstraint("role IN ('OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN')", name="ck_user_role"),
-    )
+    __table_args__ = (CheckConstraint("role IN ('OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN')", name="ck_user_role"),)
+
 
 # 2. Plant
 class Plant(Base):
@@ -34,6 +35,7 @@ class Plant(Base):
     location: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
+
 # 3. PlantZone
 class PlantZone(Base):
     __tablename__ = "plant_zones"
@@ -43,6 +45,7 @@ class PlantZone(Base):
     plant_id: Mapped[str] = mapped_column(String(64), ForeignKey("plants.plant_id"), nullable=False)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
 
 # 4. Asset
 class Asset(Base):
@@ -62,6 +65,7 @@ class Asset(Base):
     def equipment_id(self) -> str:
         return self.asset_id
 
+
 # 5. Sensor
 class Sensor(Base):
     __tablename__ = "sensors"
@@ -72,6 +76,7 @@ class Sensor(Base):
     metric_name: Mapped[str] = mapped_column(String(64), nullable=False)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
     sampling_rate_hz: Mapped[float] = mapped_column(Float, default=1.0)
+
 
 # 6. TelemetryPoint
 class TelemetryPoint(Base):
@@ -85,13 +90,12 @@ class TelemetryPoint(Base):
     value: Mapped[float] = mapped_column(Float, nullable=False)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
 
-    __table_args__ = (
-        Index("idx_telemetry_asset_ts_metric", "asset_id", "timestamp", "metric_name"),
-    )
+    __table_args__ = (Index("idx_telemetry_asset_ts_metric", "asset_id", "timestamp", "metric_name"),)
 
     @property
     def equipment_id(self) -> str:
         return self.asset_id
+
 
 # 7. AssetBaseline
 class AssetBaseline(Base):
@@ -107,6 +111,7 @@ class AssetBaseline(Base):
     max_expected: Mapped[float] = mapped_column(Float, nullable=False)
     sample_count: Mapped[int] = mapped_column(Integer, default=100)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
 
 # 8. AnomalyEvent
 class AnomalyEvent(Base):
@@ -137,6 +142,7 @@ class AnomalyEvent(Base):
     @property
     def equipment_id(self) -> str:
         return self.asset_id
+
 
 # 9. StructuredEvidenceObject
 class StructuredEvidenceObject(Base):
@@ -169,6 +175,7 @@ class StructuredEvidenceObject(Base):
     def equipment_id(self) -> str:
         return self.asset_id
 
+
 # 10. ToolCallRecord
 class ToolCallRecord(Base):
     __tablename__ = "tool_call_records"
@@ -183,6 +190,7 @@ class ToolCallRecord(Base):
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
+
 # 11. Investigation
 class Investigation(Base):
     __tablename__ = "investigations"
@@ -195,6 +203,7 @@ class Investigation(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     final_response: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
 
 # 12. AuditRecord
 class AuditRecord(Base):
@@ -217,6 +226,7 @@ class AuditRecord(Base):
     def log_id(self) -> str:
         return self.record_id
 
+
 # 13. FeedbackRecord
 class FeedbackRecord(Base):
     __tablename__ = "feedback_records"
@@ -231,9 +241,8 @@ class FeedbackRecord(Base):
     commentary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
-    __table_args__ = (
-        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_feedback_rating_bounds"),
-    )
+    __table_args__ = (CheckConstraint("rating >= 1 AND rating <= 5", name="ck_feedback_rating_bounds"),)
+
 
 # 14. OutboxEvent
 class OutboxEvent(Base):
@@ -248,6 +257,7 @@ class OutboxEvent(Base):
     synced: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
+
 # 15. ModelManifest
 class ModelManifest(Base):
     __tablename__ = "model_manifests"
@@ -260,6 +270,7 @@ class ModelManifest(Base):
     config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
+
 # 16. EdgeGateway
 class EdgeGateway(Base):
     __tablename__ = "edge_gateways"
@@ -270,6 +281,7 @@ class EdgeGateway(Base):
     hostname: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="ONLINE")
     last_heartbeat: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
 
 # 17. DeploymentState
 class DeploymentState(Base):
@@ -282,6 +294,7 @@ class DeploymentState(Base):
     status: Mapped[str] = mapped_column(String(32), default="PENDING")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
+
 # 18. MaintenanceRecord
 class MaintenanceRecord(Base):
     __tablename__ = "maintenance_records"
@@ -292,6 +305,7 @@ class MaintenanceRecord(Base):
     action_taken: Mapped[str] = mapped_column(String(256), nullable=False)
     technician: Mapped[str] = mapped_column(String(64), nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
 
 # Class Aliases for Convenience & Backward Compatibility
 Equipment = Asset

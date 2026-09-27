@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from apps.edge_api.routers.health import router as health_router
+from apps.edge_api.routers.telemetry import router as telemetry_router
 from database.connection import init_db
 from database.seeds.seed import run_seed
 from packages.config import settings
@@ -37,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(telemetry_router, prefix="/api/v1")
 
 
 @app.get("/")
