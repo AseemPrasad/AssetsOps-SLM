@@ -1,0 +1,272 @@
+/* Industrial Dark Mode Design Tokens & Utility Classes */
+:root {
+  --bg-primary: #0a0d12;
+  --bg-secondary: #121820;
+  --bg-card: #18202c;
+  --bg-card-hover: #1e2838;
+  --bg-input: #0f151d;
+  
+  --border-color: #263346;
+  --border-focus: #3b82f6;
+  --border-active: #475569;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent-blue: #3b82f6;
+  --accent-cyan: #06b6d4;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+  --accent-purple: #8b5cf6;
+
+  /* Scoped Badges / Epistemological Taxonomy */
+  --badge-observed-bg: rgba(16, 185, 129, 0.15);
+  --badge-observed-text: #34d399;
+  --badge-observed-border: rgba(16, 185, 129, 0.3);
+
+  --badge-derived-bg: rgba(59, 130, 246, 0.15);
+  --badge-derived-text: #60a5fa;
+  --badge-derived-border: rgba(59, 130, 246, 0.3);
+
+  --badge-hypothesis-bg: rgba(245, 158, 11, 0.15);
+  --badge-hypothesis-text: #fbbf24;
+  --badge-hypothesis-border: rgba(245, 158, 11, 0.3);
+
+  --badge-unavailable-bg: rgba(100, 116, 139, 0.15);
+  --badge-unavailable-text: #94a3b8;
+  --badge-unavailable-border: rgba(100, 116, 139, 0.3);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* App Shell Layout */
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 240px;
+  background-color: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background-color: var(--bg-primary);
+}
+
+.top-nav {
+  height: 56px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  flex-shrink: 0;
+}
+
+.content-body {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+/* Operational Badges */
+.epistemic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font-mono);
+}
+
+.epistemic-observed {
+  background-color: var(--badge-observed-bg);
+  color: var(--badge-observed-text);
+  border: 1px solid var(--badge-observed-border);
+}
+
+.epistemic-derived {
+  background-color: var(--badge-derived-bg);
+  color: var(--badge-derived-text);
+  border: 1px solid var(--badge-derived-border);
+}
+
+.epistemic-hypothesis {
+  background-color: var(--badge-hypothesis-bg);
+  color: var(--badge-hypothesis-text);
+  border: 1px solid var(--badge-hypothesis-border);
+}
+
+.epistemic-unavailable {
+  background-color: var(--badge-unavailable-bg);
+  color: var(--badge-unavailable-text);
+  border: 1px solid var(--badge-unavailable-border);
+}
+
+/* Industrial Cards */
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  transition: border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: var(--border-active);
+}
+
+/* Telemetry Grid */
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.metric-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+}
+
+.metric-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  margin: 0.25rem 0;
+  color: var(--text-primary);
+}
+
+.metric-delta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.delta-up {
+  color: var(--accent-rose);
+}
+
+.delta-down {
+  color: var(--accent-emerald);
+}
+
+.delta-neutral {
+  color: var(--text-muted);
+}
+
+/* Buttons & Quick Query Pills */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: #2563eb;
+}
+
+.btn-secondary {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-focus);
+}
+
+.query-pill {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--accent-cyan);
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.query-pill:hover {
+  border-color: var(--accent-cyan);
+  background-color: rgba(6, 182, 212, 0.1);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
