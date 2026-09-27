@@ -150,6 +150,7 @@ async def run_seed():
                 name="qwen2.5-coder:1.5b",
                 version="1.0.0",
                 provider="mock",
+                checksum="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 config_hash="hash_v1_qwen",
             )
             session.add_all([gw, mm])

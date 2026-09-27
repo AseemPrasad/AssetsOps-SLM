@@ -290,9 +290,16 @@ class ModelManifest(Base):
     model_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     version: Mapped[str] = mapped_column(String(32), nullable=False)
-    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), default="ollama", nullable=False)
+    runtime: Mapped[str] = mapped_column(String(32), default="ollama", nullable=False)
+    architecture: Mapped[str] = mapped_column(String(64), default="Qwen2.5-Coder", nullable=False)
+    quantization: Mapped[str] = mapped_column(String(32), default="Q4_K_M", nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    artifact_url: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
     config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    compatibility_requirements: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 # 16. EdgeGateway
@@ -301,22 +308,112 @@ class EdgeGateway(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     gateway_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    plant_id: Mapped[str] = mapped_column(String(64), default="PLANT-01", nullable=False)
     plant_zone: Mapped[str] = mapped_column(String(128), nullable=False)
     hostname: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="ONLINE")
+    firmware_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    model_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    app_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    config_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    cert_fingerprint: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     last_heartbeat: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
-# 17. DeploymentState
-class DeploymentState(Base):
-    __tablename__ = "deployment_states"
+# 17. GatewayHeartbeat
+class GatewayHeartbeat(Base):
+    __tablename__ = "gateway_heartbeats"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    heartbeat_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    gateway_id: Mapped[str] = mapped_column(String(64), ForeignKey("edge_gateways.gateway_id"), index=True, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+    cpu_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    ram_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    disk_percent: Mapped[float] = mapped_column(Float, default=0.0)
+    temperature_c: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    app_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    model_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
+    inference_latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    fallback_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    tool_error_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    health_state: Mapped[str] = mapped_column(String(32), default="HEALTHY")
+    metrics_json: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+# 18. Deployment
+class Deployment(Base):
+    __tablename__ = "deployments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     deployment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
-    gateway_id: Mapped[str] = mapped_column(String(64), ForeignKey("edge_gateways.gateway_id"), nullable=False)
-    model_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    manifest_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    rollout_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    target_plant_ids: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     status: Mapped[str] = mapped_column(String(32), default="PENDING")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# 19. DeploymentTarget
+class DeploymentTarget(Base):
+    __tablename__ = "deployment_targets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    target_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    deployment_id: Mapped[str] = mapped_column(String(64), ForeignKey("deployments.deployment_id"), nullable=False)
+    gateway_id: Mapped[str] = mapped_column(String(64), ForeignKey("edge_gateways.gateway_id"), nullable=False)
+    plant_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="PENDING")  # PENDING | DOWNLOADING | VERIFYING | INSTALLED | HEALTHY | FAILED | ROLLED_BACK
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# 20. Rollout
+class Rollout(Base):
+    __tablename__ = "rollouts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    rollout_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    deployment_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    state: Mapped[str] = mapped_column(String(32), default="PENDING")  # PENDING | CANARY | EXPANDING | PAUSED | COMPLETED | ROLLED_BACK | FAILED
+    canary_plant_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    canary_ratio: Mapped[float] = mapped_column(Float, default=0.1)
+    safety_thresholds: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    error_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# 21. RolloutEvent
+class RolloutEvent(Base):
+    __tablename__ = "rollout_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    rollout_id: Mapped[str] = mapped_column(String(64), ForeignKey("rollouts.rollout_id"), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    message: Mapped[str] = mapped_column(String(256), nullable=False)
+    details: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+# 22. ConfigurationVersion
+class ConfigurationVersion(Base):
+    __tablename__ = "configuration_versions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    config_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    version: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+# Legacy compatibility alias
+DeploymentState = DeploymentTarget
 
 
 # 18. MaintenanceRecord
