@@ -1,11 +1,11 @@
 {
-  "timestamp": 1790537532.2815657,
+  "timestamp": 1790538007.5070586,
   "hardware_environment": {
     "platform": "win32",
     "cpu_cores": 8,
     "ram_total_mb": 15694.1,
-    "cpu_utilization_percent": 95.5,
-    "rss_memory_usage_mb": 114.63
+    "cpu_utilization_percent": 68.4,
+    "rss_memory_usage_mb": 114.61
   },
   "performance_budgets": {
     "ingestion_throughput_min_pts_sec": 1000,
@@ -18,50 +18,50 @@
   "measured_results": {
     "telemetry_ingestion": {
       "num_points": 1000,
-      "duration_sec": 1.1447,
-      "throughput_pts_per_sec": 873.6
+      "duration_sec": 1.519,
+      "throughput_pts_per_sec": 658.31
     },
     "anomaly_detection": {
       "num_points": 2000,
-      "duration_sec": 0.1338,
-      "throughput_pts_per_sec": 14949.81,
+      "duration_sec": 0.1503,
+      "throughput_pts_per_sec": 13310.75,
       "anomalies_detected": 20
     },
     "database_queries": {
       "get_asset_history": {
-        "p50_ms": 22.6,
-        "p95_ms": 26.09,
-        "p99_ms": 30.14,
-        "avg_ms": 22.62
+        "p50_ms": 22.05,
+        "p95_ms": 25.68,
+        "p99_ms": 37.2,
+        "avg_ms": 22.5
       },
       "compare_baseline_metrics": {
-        "p50_ms": 22.98,
-        "p95_ms": 27.47,
-        "p99_ms": 34.22,
-        "avg_ms": 23.55
+        "p50_ms": 23.67,
+        "p95_ms": 26.98,
+        "p99_ms": 28.39,
+        "avg_ms": 23.49
       },
       "query_cmms_maintenance_logs": {
-        "p50_ms": 21.26,
-        "p95_ms": 52.68,
-        "p99_ms": 61.29,
-        "avg_ms": 23.71
+        "p50_ms": 20.8,
+        "p95_ms": 23.46,
+        "p99_ms": 23.54,
+        "avg_ms": 21.13
       }
     },
     "seo_generation": {
       "seo_generation_latency": {
-        "p50_ms": 0.08,
-        "p95_ms": 0.73,
-        "avg_ms": 0.16
+        "p50_ms": 0.06,
+        "p95_ms": 0.13,
+        "avg_ms": 0.07
       }
     },
     "slm_providers": {
       "mock_slm": {
         "provider_label": "MockSLMProvider",
         "health_status": "HEALTHY",
-        "cold_start_latency_ms": 0.1,
-        "avg_warm_latency_ms": 0.02,
+        "cold_start_latency_ms": 0.11,
+        "avg_warm_latency_ms": 0.03,
         "long_context_latency_ms": 0.02,
-        "estimated_ttft_ms": 0.01,
+        "estimated_ttft_ms": 0.02,
         "tokens_per_second": 11000.0
       },
       "ollama": {
@@ -78,26 +78,26 @@
     "concurrent_investigations": {
       "concurrency_1": {
         "concurrency": 1,
-        "total_duration_sec": 0.105,
-        "throughput_req_sec": 9.51,
+        "total_duration_sec": 0.076,
+        "throughput_req_sec": 13.23,
         "success_rate_percent": 100.0
       },
       "concurrency_5": {
         "concurrency": 5,
-        "total_duration_sec": 0.304,
-        "throughput_req_sec": 16.45,
+        "total_duration_sec": 0.266,
+        "throughput_req_sec": 18.8,
         "success_rate_percent": 100.0
       },
       "concurrency_10": {
         "concurrency": 10,
-        "total_duration_sec": 0.786,
-        "throughput_req_sec": 12.72,
+        "total_duration_sec": 0.618,
+        "throughput_req_sec": 16.19,
         "success_rate_percent": 100.0
       },
       "concurrency_20": {
         "concurrency": 20,
-        "total_duration_sec": 1.583,
-        "throughput_req_sec": 12.63,
+        "total_duration_sec": 1.258,
+        "throughput_req_sec": 15.89,
         "success_rate_percent": 100.0
       }
     }
