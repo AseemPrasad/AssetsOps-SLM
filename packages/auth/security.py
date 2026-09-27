@@ -53,6 +53,11 @@ def decode_access_token(token: str) -> TokenPayload:
 
 
 TOOL_ROLE_PERMISSIONS: dict[str, set[UserRole]] = {
+    "get_asset_history": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
+    "query_cmms_maintenance_logs": {UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
+    "compare_baseline_metrics": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
+    "list_correlated_assets": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
+    # Backward compatibility mappings
     "get_equipment_telemetry": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
     "get_anomaly_details": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},
     "get_sensor_specs": {UserRole.OPERATOR, UserRole.RELIABILITY_ENGINEER, UserRole.ADMIN},

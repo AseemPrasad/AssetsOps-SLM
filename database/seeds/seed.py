@@ -1,10 +1,12 @@
 import asyncio
 import logging
 
+from datetime import timedelta
+
 from sqlalchemy import select
 
 from database.connection import AsyncSessionLocal, init_db
-from models.db import Asset, AssetBaseline, EdgeGateway, ModelManifest, Plant, PlantZone, Sensor, User
+from models.db import Asset, AssetBaseline, EdgeGateway, MaintenanceRecord, ModelManifest, Plant, PlantZone, Sensor, User, utc_now
 from packages.auth.security import UserRole, get_password_hash
 
 logging.basicConfig(level=logging.INFO)
@@ -110,7 +112,34 @@ async def run_seed():
             session.add_all([admin, operator, engineer])
             logger.info("Seeded Admin, Operator, Engineer users.")
 
-        # 7. Seed Edge Gateway & Model Manifest
+        # 7. Seed CMMS Maintenance Records
+        res_maint = await session.execute(select(MaintenanceRecord).where(MaintenanceRecord.equipment_id == "PUMP-101"))
+        if not res_maint.scalars().first():
+            m1 = MaintenanceRecord(
+                equipment_id="PUMP-101",
+                timestamp=utc_now() - timedelta(days=15),
+                action_taken="Replaced mechanical seal and bearing lubrication",
+                technician="Tech_J_Doe",
+                notes="Normal scheduled maintenance completed during turn-around.",
+            )
+            m2 = MaintenanceRecord(
+                equipment_id="PUMP-101",
+                timestamp=utc_now() - timedelta(days=45),
+                action_taken="Vibration alignment calibration",
+                technician="Tech_A_Smith",
+                notes="Adjusted coupling alignment following minor vibration warning.",
+            )
+            m3 = MaintenanceRecord(
+                equipment_id="COMPRESSOR-01",
+                timestamp=utc_now() - timedelta(days=7),
+                action_taken="Filter element cleaning and oil flush",
+                technician="Tech_M_Vance",
+                notes="Cleaned intake filter and checked discharge valves.",
+            )
+            session.add_all([m1, m2, m3])
+            logger.info("Seeded CMMS Maintenance Records.")
+
+        # 8. Seed Edge Gateway & Model Manifest
         res_gw = await session.execute(select(EdgeGateway).where(EdgeGateway.gateway_id == "GW-EDGE-01"))
         if not res_gw.scalar_one_or_none():
             gw = EdgeGateway(
