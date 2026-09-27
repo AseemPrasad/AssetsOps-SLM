@@ -89,12 +89,25 @@ class TelemetryPoint(Base):
     metric_name: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     value: Mapped[float] = mapped_column(Float, nullable=False)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    quality: Mapped[str] = mapped_column(String(32), default="good", nullable=False)
 
     __table_args__ = (Index("idx_telemetry_asset_ts_metric", "asset_id", "timestamp", "metric_name"),)
 
     @property
     def equipment_id(self) -> str:
         return self.asset_id
+
+
+class DeadLetterMessage(Base):
+    __tablename__ = "dead_letter_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dlq_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    error_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    error_details: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_payload: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 # 7. AssetBaseline

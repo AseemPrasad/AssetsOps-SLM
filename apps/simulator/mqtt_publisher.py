@@ -2,7 +2,10 @@ import json
 import logging
 from typing import List
 
-import paho.mqtt.client as mqtt
+try:
+    import paho.mqtt.client as mqtt
+except ImportError:
+    mqtt = None
 
 from apps.simulator.engine import SimulatedTelemetryPoint
 from packages.config import settings
@@ -14,10 +17,14 @@ class MQTTPublisher:
     def __init__(self, host: str = settings.MQTT_BROKER_HOST, port: int = settings.MQTT_BROKER_PORT):
         self.host = host
         self.port = port
-        self.client = mqtt.Client()
+        self.client = mqtt.Client() if mqtt else None
         self._connected = False
 
     def connect(self) -> bool:
+        if not self.client:
+            logger.warning("paho-mqtt is not installed. Operating in offline mode.")
+            return False
+
         try:
             self.client.connect(self.host, self.port, keepalive=60)
             self.client.loop_start()
@@ -30,7 +37,7 @@ class MQTTPublisher:
             return False
 
     def publish_points(self, points: List[SimulatedTelemetryPoint]) -> int:
-        if not self._connected:
+        if not self._connected or not self.client:
             return 0
 
         published_count = 0
@@ -38,15 +45,16 @@ class MQTTPublisher:
             topic = f"{settings.MQTT_TOPIC_PREFIX}/{pt.zone_id}/{pt.asset_id}"
             payload = json.dumps(
                 {
+                    "schema_version": "1.0.0",
                     "sensor_id": pt.sensor_id,
                     "asset_id": pt.asset_id,
                     "zone_id": pt.zone_id,
                     "timestamp": pt.timestamp.isoformat(),
-                    "metric_name": pt.metric_name,
+                    "metric": pt.metric_name,
                     "value": pt.value,
                     "unit": pt.unit,
-                    "operating_state": pt.operating_state.value,
-                    "is_anomaly": pt.is_anomaly,
+                    "quality": "good",
+                    "source": "simulator",
                 }
             )
             res = self.client.publish(topic, payload)
@@ -56,7 +64,7 @@ class MQTTPublisher:
         return published_count
 
     def disconnect(self) -> None:
-        if self._connected:
+        if self._connected and self.client:
             self.client.loop_stop()
             self.client.disconnect()
             self._connected = False

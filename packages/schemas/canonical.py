@@ -12,6 +12,27 @@ class UserRole(str, Enum):
     ADMIN = "ADMIN"
 
 
+class QualityStatus(str, Enum):
+    GOOD = "good"
+    UNCERTAIN = "uncertain"
+    BAD = "bad"
+
+
+class CanonicalTelemetryEnvelope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: str = Field(default="1.0.0", pattern=r"^\d+\.\d+\.\d+$")
+    timestamp: datetime
+    asset_id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{3,64}$")
+    sensor_id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{3,64}$")
+    metric: str = Field(..., max_length=64)
+    value: float
+    unit: str = Field(..., max_length=32)
+    quality: QualityStatus = Field(default=QualityStatus.GOOD)
+    source: str = Field(default="simulator", max_length=64)
+    raw_metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
 class UserSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
     user_id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{3,64}$")

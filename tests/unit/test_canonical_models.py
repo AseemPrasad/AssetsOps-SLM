@@ -1,9 +1,12 @@
 import uuid
-import pytest
 from datetime import datetime, timezone
+
+import pytest
 from sqlalchemy.exc import IntegrityError
-from database.connection import init_db, AsyncSessionLocal
+
+from database.connection import AsyncSessionLocal, init_db
 from models.db import AnomalyEvent, StructuredEvidenceObject
+
 
 @pytest.mark.asyncio
 async def test_database_migrations_and_constraints():
@@ -22,7 +25,7 @@ async def test_database_migrations_and_constraints():
             anomaly_score=0.85,
             algorithm="RollingZScore",
             threshold=3.0,
-            severity="HIGH"
+            severity="HIGH",
         )
         session.add(anom)
 
@@ -39,12 +42,13 @@ async def test_database_migrations_and_constraints():
             detected_pattern="BEARING_DEGRADATION",
             detector_version="1.0.0",
             evidence_sources=[{"source_type": "telemetry", "source_id": "T1"}],
-            data_quality={"completeness": 1.0}
+            data_quality={"completeness": 1.0},
         )
         session.add(seo)
         await session.commit()
 
         assert seo.schema_version == "1.0.0"
+
 
 @pytest.mark.asyncio
 async def test_db_check_constraint_anomaly_score():
@@ -59,7 +63,7 @@ async def test_db_check_constraint_anomaly_score():
             anomaly_score=4.82,
             algorithm="RollingZScore",
             threshold=3.0,
-            severity="HIGH"
+            severity="HIGH",
         )
         session.add(bad_anom)
         with pytest.raises(IntegrityError):
