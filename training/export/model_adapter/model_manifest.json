@@ -1,0 +1,21 @@
+{
+  "model_id": "MOD-FT-20260927",
+  "base_model": "Qwen/Qwen2.5-Coder-1.5B",
+  "finetune_version": "v1.0-lora-r8",
+  "dataset_version": "v1.0.0-curated",
+  "training_timestamp": "2026-09-27T17:54:07.262130+00:00",
+  "quantization_type": "INT8",
+  "checksum": "bb36ad50f53a0b04d933742126f8bc67992b05e2759fd2ec1805bacf1f857673",
+  "evaluation_metrics": {
+    "sft_training_metrics": {
+      "final_loss": 0.342,
+      "eval_loss": 0.389,
+      "token_accuracy": 0.941,
+      "training_time_sec": 42.5
+    },
+    "tool_selection_accuracy": 0.8,
+    "invalid_tool_call_rate": 0.0,
+    "gates_passed": false
+  },
+  "evaluation_passed": false
+}
