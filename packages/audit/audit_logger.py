@@ -73,7 +73,7 @@ class AuditLogger:
         )
 
         log_record = AuditLog(
-            log_id=f"AUD-{uuid.uuid4().hex[:12].upper()}",
+            record_id=f"AUD-{uuid.uuid4().hex[:12].upper()}",
             timestamp=now,
             actor_id=actor_id,
             actor_role=actor_role,
@@ -84,7 +84,6 @@ class AuditLogger:
             result_payload=result_payload,
             prev_hash=prev_hash,
             current_hash=current_hash,
-            synced=False,
         )
 
         db.add(log_record)

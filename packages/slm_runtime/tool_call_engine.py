@@ -171,8 +171,9 @@ Begin investigation adhering strictly to the JSON Discriminated Response Contrac
         while tool_calls_count < settings.MAX_TOOL_CALLS_PER_REQUEST:
             try:
                 raw_response = await self.provider.generate(current_prompt, STRICT_SYSTEM_PROMPT)
-            except AssetOpsBaseError as e:
-                fallback_text = self.generate_deterministic_fallback(seo, f"SLM generation failed: {e.message}")
+            except Exception as e:
+                err_msg = getattr(e, "message", str(e))
+                fallback_text = self.generate_deterministic_fallback(seo, f"SLM generation failed: {err_msg}")
                 return InvestigationResult(
                     investigation_id=investigation_id,
                     evidence_id=seo.evidence_id,
@@ -182,7 +183,7 @@ Begin investigation adhering strictly to the JSON Discriminated Response Contrac
                     observed_facts=[],
                     derived_metrics=seo.derived_metrics,
                     hypotheses=["Fallback due to SLM error."],
-                    error_details=e.message,
+                    error_details=err_msg,
                 )
 
             # Strict Parse & Validation (with retry once)
