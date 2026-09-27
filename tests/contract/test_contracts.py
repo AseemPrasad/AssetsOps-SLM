@@ -147,6 +147,11 @@ async def test_audit_tamper_evidence_and_export():
     await init_db()
 
     async with AsyncSessionLocal() as session:
+        from sqlalchemy import delete
+        from models.db import AuditRecord
+        await session.execute(delete(AuditRecord))
+        await session.commit()
+
         # Create 3 audit records
         r1 = await logger.log_event(
             session, "USER-1", "TECHNICIAN", "ACTION_1", "PUMP-101", {"query": "q1"}, "SUCCESS", {"res": 1}
