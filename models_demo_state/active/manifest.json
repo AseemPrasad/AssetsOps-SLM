@@ -1,0 +1,12 @@
+{
+  "model_id": "MOD-QWEN-BAD",
+  "version": "9.9.9",
+  "runtime": "ollama",
+  "architecture": "Qwen2.5-Coder",
+  "quantization": "Q4_K_M",
+  "checksum": "91e6e1fb64528bc4c7ba5750f85d5505e6878a169233b94d4b65bc658c5c5941",
+  "compatibility_requirements": {
+    "min_vram_mb": 2048,
+    "cuda_version": "12.0"
+  }
+}

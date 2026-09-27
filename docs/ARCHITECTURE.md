@@ -1,31 +1,158 @@
-# AssetOps-SLM Architecture & Safety Specification
+# System Architecture Specification
 
-## Core Architectural Principle
-`Industrial Telemetry → Deterministic Anomaly Detection → Structured Evidence Object (SEO) → Deterministic Tool Layer → Constrained Local SLM → Professional Investigation Interface`
+## 1. System Overview
 
-The Small Language Model (SLM) is **NOT** the source of truth. The SLM is treated as an **untrusted intent/interpretation component**. Domain ML models, TimescaleDB/PostgreSQL databases, deterministic tools, and explicit evidence are the authoritative source of truth.
+AssetOps-SLM is an offline-first, edge-native Small Language Model (SLM) platform designed for industrial plant telemetry monitoring, automated anomaly detection, Structured Evidence Object (SEO) synthesis, and deterministic investigation.
+
+```mermaid
+graph TD
+    subgraph Edge Plant Boundary [Industrial Edge Gateway]
+        Telemetry[PLC / Industrial Telemetry] -->|MQTT / Modbus| Broker[Mosquitto MQTT Broker]
+        Broker -->|Ingest Stream| Engine[Anomaly Engine & Baseline Calculator]
+        Engine -->|Store Metrics| DB[(TimescaleDB / SQLite)]
+        Engine -->|Trigger SEO| SEO[SEO Assembler]
+        SEO -->|Construct SEO| Store[SEO Store]
+        
+        UI[React / Vite Operational UI] -->|Query / Chat| API[FastAPI Backend Gateway]
+        API -->|Invoke Tools| Tools[Deterministic Tool Executor]
+        Tools -->|Query Context| DB
+        Tools -->|Fetch SEO| Store
+        API -->|Formulate Prompt| SLM[Local SLM Runtime / Ollama / llama.cpp]
+        SLM -->|Structured Response| API
+        API -->|Record Audit| Audit[(Tamper-Evident Audit Ledger)]
+    end
+```
 
 ---
 
-## Technical Goals Implemented
+## 2. Layer Separation & Trust Boundaries
 
-1. **Complete Local Development System**: Fully runnable without external cloud services or live industrial hardware.
-2. **Deterministic Telemetry Simulator**: Simulates multi-sensor time series for industrial assets (`PUMP-101`, `TURBINE-202`, `COMPRESSOR-303`) with inject-able anomaly regimes (`BEARING_DEGRADATION`, `CAVITATION`, `THERMAL_RUNAWAY`).
-3. **MQTT Ingestion & Read-Only Protocol Boundary**: Async MQTT ingestion; OPC-UA and Modbus boundaries explicitly raise `ProtocolAccessDeniedError` on any write attempt.
-4. **TimescaleDB / PostgreSQL Storage**: Scalable telemetry & anomaly storage with async SQLAlchemy ORM.
-5. **Deterministic Anomaly Detection**: Combines Rolling Z-Score, Isolation Forest, and ISO 10816 domain rules. Raw z-scores are explicitly labeled `is_calibrated=False`.
-6. **Versioned Structured Evidence Objects (SEO v1.0.0)**: Standardized, immutable evidence objects containing snapshot telemetry, z-scores, candidate rules, and system state.
-7. **Deterministic Investigation Tools**: Pydantic-validated tools (`get_equipment_telemetry`, `get_anomaly_details`, `get_sensor_specs`, `get_maintenance_history`, `get_similar_past_incidents`) with hard row limits and RBAC permissions.
-8. **Constrained SLM Tool Calling Loop**: Maximum 3 tool calls per request. Enforces strict schema validation, authorization check, tool execution, and bounded response synthesis.
-9. **Fail-Closed Fallback Engine**: If SLM proposal parsing fails, tool argument validation fails, tool execution times out, or model health check fails, the system safely bypasses SLM and exposes direct deterministic SEO evidence.
-10. **Tamper-Evident SHA-256 Audit Logging**: Append-only audit trail with SHA-256 block chaining (`current_hash = SHA256(prev_hash + log_data)`) and chain verification.
-11. **Edge Deployment & Fleet Management**: Edge Docker Compose manifests with pinned container tags and OTA canary deployment foundations.
+The system strictly decouples ML signal extraction from deterministic reasoning and natural language synthesis.
+
+```mermaid
+flowchart LR
+    DomainML["Domain ML\n(Statistical & Anomaly Detection)"] -->|Produces| Evidence["Evidence\n(SEO, Baselines, Spikes)"]
+    Evidence -->|Consumed By| Tools["Tools\n(Deterministic Query Engine)"]
+    Tools -->|Context Provision| SLM["SLM\n(NL Synthesis & Reasoning)"]
+    SLM -->|Renders Output| UI["UI\n(Operational Dashboard)"]
+
+    style DomainML fill:#e1f5fe,stroke:#0288d1
+    style Evidence fill:#e8f5e9,stroke:#388e3c
+    style Tools fill:#fff3e0,stroke:#f57c00
+    style SLM fill:#f3e5f5,stroke:#7b1fa2
+    style UI fill:#eceff1,stroke:#455a64
+```
+
+### Layer Definitions
+
+1. **Domain ML**: Pure deterministic statistical algorithms (Z-score, IQR, EWMA, CUSUM) calculating baselines and flags.
+2. **Evidence**: Immutable Structured Evidence Objects (SEOs) containing verifiable metric bounds and maintenance context.
+3. **Tools**: RBAC-governed, read-only Python functions executing SQL queries against TimescaleDB/SQLite.
+4. **SLM**: Local quantized LLM operating as a natural language synthesizer. **Untrusted Component**.
+5. **UI**: Operational workspace displaying evidence, tool traces, SLM responses, and audit records.
 
 ---
 
-## Response Structure Standard
+## 3. Allowed vs Forbidden SLM Actions Matrix
 
-All SLM investigation responses strictly distinguish three categories of information:
-1. `### OBSERVED TELEMETRY & EVIDENCE`: Directly measured values present in telemetry or retrieved from database tools.
-2. `### DERIVED MATHEMATICAL METRICS`: Computed deltas, rates of change, z-scores, and statistical indicators.
-3. `### HYPOTHESIZED INTERPRETATIONS (REQUIRES HUMAN VERIFICATION)`: Non-verifiable interpretative hypotheses clearly labeled as requiring physical technician verification.
+| Category | Allowed Actions | Forbidden Actions |
+| :--- | :--- | :--- |
+| **Data Access** | Read telemetry via tools | Direct SQL queries, raw filesystem access |
+| **Control** | Suggest operator inspection tasks | Issue PLC/SCADA commands, write to DB |
+| **Reasoning** | Synthesize provided tool outputs | Speculate without tool evidence, hallucinate bounds |
+| **Execution** | Invoke predefined tool schema | Execute shell scripts, invoke unlisted APIs |
+
+---
+
+## 4. Component Diagram
+
+```mermaid
+componentDiagram
+    component [MQTT Broker] as MQTT
+    component [Ingestion Engine] as Ingest
+    component [TimescaleDB / SQLite] as DB
+    component [Anomaly Engine] as Anomaly
+    component [SEO Assembler] as SEO
+    component [FastAPI Backend] as API
+    component [Tool Executor] as Tools
+    component [Local SLM Runtime] as SLM
+    component [Audit Ledger] as Audit
+    component [React Frontend] as UI
+
+    MQTT --> Ingest
+    Ingest --> DB
+    Anomaly --> DB
+    Anomaly --> SEO
+    UI --> API
+    API --> Tools
+    Tools --> DB
+    API --> SLM
+    API --> Audit
+```
+
+---
+
+## 5. Investigation Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Engineer as Plant Engineer
+    participant UI as React Workspace
+    participant API as FastAPI Backend
+    participant Tools as Tool Executor
+    participant DB as Database
+    participant SLM as SLM Runtime
+    participant Audit as Audit Ledger
+
+    Engineer->>UI: Input: "What's changed on compressor 4?"
+    UI->>API: POST /api/investigate (query, asset_id)
+    API->>Tools: execute_tool("get_asset_baseline_deviation", asset_id="compressor-04")
+    Tools->>DB: SELECT baseline, current telemetry
+    DB-->>Tools: Metrics (Vibration +31%, Current +18%)
+    Tools-->>API: Evidence payload
+    API->>SLM: Prompt + Evidence payload
+    SLM-->>API: JSON Response (Summary, Cause, Recommended Actions)
+    API->>Audit: Append record (query, tool_calls, slm_output, hash)
+    API-->>UI: Response + Tool Trace + Evidence References
+    UI-->>Engineer: Render Operational Dashboard View
+```
+
+---
+
+## 6. Deployment Topology & Offline Resilience
+
+```mermaid
+graph TB
+    subgraph Edge Gateway Node
+        direction TB
+        DockerCompose[Docker Compose / Container Runtime]
+        
+        subgraph Isolated Network
+            DB_Container[Database Service]
+            MQTT_Container[Mosquitto Broker]
+        end
+        
+        subgraph App Network
+            API_Container[Backend API]
+            SLM_Container[Ollama / llama.cpp]
+            Ingest_Container[Telemetry Ingestion]
+        end
+        
+        subgraph Outbound Sync Network
+            Outbox[Outbox Synchronization Daemon]
+        end
+    end
+
+    Outbox -.->|Async Sync when Online| Cloud[Central Fleet Control Plane]
+```
+
+---
+
+## 7. Operational Runbooks Summary
+
+Refer to sub-documents for detailed specifications:
+- **Inspect Anomaly**: See [docs/anomaly-detection.md](file:///c:/Users/aseem/OneDrive/Dokumen/AssetOps-SLM/docs/anomaly-detection.md)
+- **Investigate Asset**: See [docs/seo-spec.md](file:///c:/Users/aseem/OneDrive/Dokumen/AssetOps-SLM/docs/seo-spec.md)
+- **Model Recovery & Rollback**: See [docs/ota-rollouts.md](file:///c:/Users/aseem/OneDrive/Dokumen/AssetOps-SLM/docs/ota-rollouts.md)
+- **Disaster Recovery**: See [docs/disaster-recovery.md](file:///c:/Users/aseem/OneDrive/Dokumen/AssetOps-SLM/docs/disaster-recovery.md)
