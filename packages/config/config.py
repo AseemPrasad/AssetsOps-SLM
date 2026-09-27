@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     TOOL_EXECUTION_TIMEOUT_SECONDS: float = Field(default=5.0, description="Max execution time per tool")
     AUDIT_RETENTION_DAYS: int = Field(default=365, description="Retention policy for audit records in days")
 
+    # Evaluation Threshold Gates
+    TOOL_SELECTION_MIN: float = Field(default=0.95, description="Minimum tool selection accuracy gate (95%)")
+    INVALID_TOOL_CALL_MAX: float = Field(default=0.01, description="Maximum invalid tool call rate gate (1%)")
+    HALLUCINATION_MAX: float = Field(default=0.01, description="Maximum hallucinated fact rate gate (1%)")
+
     class Config:
         env_file = ".env"
         extra = "ignore"
