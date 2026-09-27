@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
+from packages.auth.middleware import RateLimitMiddleware, RequestSizeLimitMiddleware
+
 app = FastAPI(
     title="AssetOps-SLM Edge API",
     version=settings.VERSION,
@@ -37,6 +39,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RateLimitMiddleware, max_requests=50, window_seconds=60)
+app.add_middleware(RequestSizeLimitMiddleware, max_bytes=100 * 1024)
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(telemetry_router, prefix="/api/v1")

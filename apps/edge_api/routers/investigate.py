@@ -49,10 +49,11 @@ class InvestigateResponse(BaseModel):
 # ---------------------------------------------------------------------------
 async def get_current_user_role(
     authorization: Optional[str] = Header(None),
-) -> tuple[UserRole, str]:
-    """Authenticates operator/engineer role and actor identity."""
+) -> tuple[UserRole, str, Optional[List[str]]]:
+    """Authenticates user role, actor identity, and zone restrictions."""
     actor_id = "USR-OPR-DEV"
-    role = UserRole.OPERATOR
+    role = UserRole.TECHNICIAN
+    allowed_zones = None
 
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
@@ -60,13 +61,14 @@ async def get_current_user_role(
             payload = decode_access_token(token)
             actor_id = payload.sub
             role = payload.role
+            allowed_zones = payload.allowed_zones
         except Exception:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid authentication credentials.",
             )
 
-    return role, actor_id
+    return role, actor_id, allowed_zones
 
 
 # ---------------------------------------------------------------------------
@@ -77,11 +79,11 @@ async def run_investigation(
     req: InvestigateRequest,
     x_request_id: Optional[str] = Header(None),
     x_correlation_id: Optional[str] = Header(None),
-    auth_data: tuple[UserRole, str] = Depends(get_current_user_role),
+    auth_data: tuple[UserRole, str, Optional[List[str]]] = Depends(get_current_user_role),
     db: AsyncSession = Depends(get_db),
 ):
     start_time = time.perf_counter()
-    user_role, actor_id = auth_data
+    user_role, actor_id, allowed_zones = auth_data
 
     request_id = x_request_id or f"REQ-{uuid.uuid4().hex[:8].upper()}"
     correlation_id = x_correlation_id or f"CORR-{uuid.uuid4().hex[:8].upper()}"
@@ -96,6 +98,13 @@ async def run_investigation(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Asset '{req.asset_id}' not found or access unauthorized.",
+        )
+
+    # Cross-zone access restriction
+    if allowed_zones and asset_obj.zone_id not in allowed_zones:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Access denied: Asset '{req.asset_id}' belongs to zone '{asset_obj.zone_id}' which is outside allowed zones {allowed_zones}.",
         )
 
     # 1. Fetch Latest Relevant SEO or Construct Fallback SEO from Telemetry
@@ -173,13 +182,15 @@ async def run_investigation(
         )
 
     # 2. Invoke Orchestration Engine (SLM generation or deterministic fallback)
+    from packages.auth.sanitizer import sanitize_evidence_object, sanitize_untrusted_text
     from packages.slm_runtime import provider as prov_mod
 
+    sanitized_query = sanitize_untrusted_text(req.query_text)
     provider = prov_mod.get_slm_provider()
     engine = ConstrainedSLMEngine(provider=provider)
 
     inv_result = await engine.run_investigation(
-        user_query=req.query_text,
+        user_query=sanitized_query,
         seo=seo_model,
         db=db,
         user_role=user_role,
@@ -189,7 +200,7 @@ async def run_investigation(
     latency_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
     is_fallback = inv_result.status == "FALLBACK"
 
-    # 3. Format Tool Execution Trace
+    # 3. Format Tool Execution Trace & Sanitize Outputs
     formatted_tool_calls = [
         {
             "tool_name": step.tool_name,
@@ -199,6 +210,8 @@ async def run_investigation(
         }
         for step in inv_result.tool_trace
     ]
+    sanitized_response = sanitize_untrusted_text(inv_result.final_response)
+    sanitized_evidence = sanitize_evidence_object(seo_evidence_sources)
 
     # 4. Record Audit Log
     try:
@@ -208,7 +221,7 @@ async def run_investigation(
             actor_role=user_role.value,
             action="INVESTIGATE_ASSET",
             resource=req.asset_id,
-            request_payload={"query_text": req.query_text, "request_id": request_id},
+            request_payload={"query_text": sanitized_query, "request_id": request_id},
             result_status=inv_result.status,
             result_payload={"fallback": is_fallback, "latency_ms": latency_ms},
         )
@@ -218,8 +231,8 @@ async def run_investigation(
     # 5. Return Structured Response
     return InvestigateResponse(
         investigation_id=investigation_id,
-        response=inv_result.final_response,
-        evidence=seo_evidence_sources,
+        response=sanitized_response,
+        evidence=sanitized_evidence,
         tool_calls=formatted_tool_calls,
         fallback=is_fallback,
         model_version=provider.config.model_name if hasattr(provider, "config") else settings.SLM_MODEL_NAME,

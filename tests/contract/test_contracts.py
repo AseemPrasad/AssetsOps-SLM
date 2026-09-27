@@ -104,9 +104,9 @@ async def test_deterministic_tools_execution():
         assert res3["baseline_mean"] == 1.80
         assert res3["current_value"] == 2.45
 
-        # 4. list_correlated_assets
+        # 4. list_correlated_assets (Requires ENGINEER or ADMIN)
         res4 = await DeterministicToolRegistry.dispatch_tool(
-            "list_correlated_assets", {"plant_zone": "ZONE-BAY4"}, session, UserRole.OPERATOR
+            "list_correlated_assets", {"plant_zone": "ZONE-BAY4"}, session, UserRole.ENGINEER
         )
         assert any(a["asset_id"] == f"AST-{uid}" for a in res4)
 
@@ -115,10 +115,10 @@ async def test_deterministic_tools_execution():
 async def test_tool_rbac_authorization_rejection():
     await init_db()
     async with AsyncSessionLocal() as session:
-        # OPERATOR role is forbidden from querying CMMS maintenance logs
+        # TECHNICIAN role is forbidden from querying CMMS maintenance logs
         with pytest.raises(ToolAuthorizationError):
             await DeterministicToolRegistry.dispatch_tool(
-                "query_cmms_maintenance_logs", {"asset_id": "PUMP-101"}, session, UserRole.OPERATOR
+                "query_cmms_maintenance_logs", {"asset_id": "PUMP-101"}, session, UserRole.TECHNICIAN
             )
 
 
