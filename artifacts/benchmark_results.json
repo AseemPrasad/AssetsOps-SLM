@@ -1,0 +1,105 @@
+{
+  "timestamp": 1790537532.2815657,
+  "hardware_environment": {
+    "platform": "win32",
+    "cpu_cores": 8,
+    "ram_total_mb": 15694.1,
+    "cpu_utilization_percent": 95.5,
+    "rss_memory_usage_mb": 114.63
+  },
+  "performance_budgets": {
+    "ingestion_throughput_min_pts_sec": 1000,
+    "anomaly_throughput_min_pts_sec": 500,
+    "db_query_p95_latency_max_ms": 50.0,
+    "seo_generation_p95_latency_max_ms": 35.0,
+    "mock_slm_tokens_sec_min": 15.0,
+    "investigation_p95_latency_max_ms": 1500.0
+  },
+  "measured_results": {
+    "telemetry_ingestion": {
+      "num_points": 1000,
+      "duration_sec": 1.1447,
+      "throughput_pts_per_sec": 873.6
+    },
+    "anomaly_detection": {
+      "num_points": 2000,
+      "duration_sec": 0.1338,
+      "throughput_pts_per_sec": 14949.81,
+      "anomalies_detected": 20
+    },
+    "database_queries": {
+      "get_asset_history": {
+        "p50_ms": 22.6,
+        "p95_ms": 26.09,
+        "p99_ms": 30.14,
+        "avg_ms": 22.62
+      },
+      "compare_baseline_metrics": {
+        "p50_ms": 22.98,
+        "p95_ms": 27.47,
+        "p99_ms": 34.22,
+        "avg_ms": 23.55
+      },
+      "query_cmms_maintenance_logs": {
+        "p50_ms": 21.26,
+        "p95_ms": 52.68,
+        "p99_ms": 61.29,
+        "avg_ms": 23.71
+      }
+    },
+    "seo_generation": {
+      "seo_generation_latency": {
+        "p50_ms": 0.08,
+        "p95_ms": 0.73,
+        "avg_ms": 0.16
+      }
+    },
+    "slm_providers": {
+      "mock_slm": {
+        "provider_label": "MockSLMProvider",
+        "health_status": "HEALTHY",
+        "cold_start_latency_ms": 0.1,
+        "avg_warm_latency_ms": 0.02,
+        "long_context_latency_ms": 0.02,
+        "estimated_ttft_ms": 0.01,
+        "tokens_per_second": 11000.0
+      },
+      "ollama": {
+        "provider_label": "OllamaSLMProvider (Optional)",
+        "health_status": "UNAVAILABLE",
+        "error": "Failed to communicate with Ollama: Ollama returned HTTP 404: {\"error\":\"model 'qwen2.5-coder:1.5b' not found\"}"
+      },
+      "llamacpp": {
+        "provider_label": "LlamaCppSLMProvider (Optional)",
+        "health_status": "UNAVAILABLE",
+        "error": ""
+      }
+    },
+    "concurrent_investigations": {
+      "concurrency_1": {
+        "concurrency": 1,
+        "total_duration_sec": 0.105,
+        "throughput_req_sec": 9.51,
+        "success_rate_percent": 100.0
+      },
+      "concurrency_5": {
+        "concurrency": 5,
+        "total_duration_sec": 0.304,
+        "throughput_req_sec": 16.45,
+        "success_rate_percent": 100.0
+      },
+      "concurrency_10": {
+        "concurrency": 10,
+        "total_duration_sec": 0.786,
+        "throughput_req_sec": 12.72,
+        "success_rate_percent": 100.0
+      },
+      "concurrency_20": {
+        "concurrency": 20,
+        "total_duration_sec": 1.583,
+        "throughput_req_sec": 12.63,
+        "success_rate_percent": 100.0
+      }
+    }
+  }
+}
