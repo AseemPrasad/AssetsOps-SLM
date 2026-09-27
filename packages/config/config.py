@@ -28,10 +28,17 @@ class Settings(BaseSettings):
     MQTT_TOPIC_PREFIX: str = "industrial/telemetry"
 
     # SLM Engine Settings
-    SLM_PROVIDER: Literal["mock", "ollama", "openai"] = Field(default="mock", json_schema_extra={"env": "SLM_PROVIDER"})
+    SLM_PROVIDER: Literal["mock", "ollama", "llamacpp", "openai"] = Field(
+        default="mock", json_schema_extra={"env": "SLM_PROVIDER"}
+    )
     SLM_BASE_URL: str = Field(default="http://localhost:11434", json_schema_extra={"env": "SLM_BASE_URL"})
     SLM_MODEL_NAME: str = Field(default="qwen2.5-coder:1.5b", json_schema_extra={"env": "SLM_MODEL_NAME"})
+    SLM_MODEL_VERSION: str = Field(default="1.5.0", json_schema_extra={"env": "SLM_MODEL_VERSION"})
     SLM_API_KEY: str = Field(default="", json_schema_extra={"env": "SLM_API_KEY"})
+    SLM_TEMPERATURE: float = Field(default=0.1, ge=0.0, le=2.0)
+    SLM_CONTEXT_LIMIT: int = Field(default=4096, description="Context window size limit")
+    SLM_PARALLELISM: int = Field(default=1, description="Parallel processing threads")
+    SLM_STRUCTURED_OUTPUT_MODE: bool = Field(default=True, description="Enforce JSON structured output mode")
 
     # Strict Fail-Closed Safety Limits
     MAX_TOOL_CALLS_PER_REQUEST: int = Field(default=3, description="Hard limit on tool calls per user query")
