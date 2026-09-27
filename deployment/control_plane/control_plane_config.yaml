@@ -1,0 +1,7 @@
+version: "1.0"
+mode: "control_plane"
+fleet:
+  max_devices: 100
+  canary_rollout_enabled: true
+ota:
+  verification_key: "public_key_pem"

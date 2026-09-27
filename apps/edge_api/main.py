@@ -1,0 +1,44 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from apps.edge_api.routers.health import router as health_router
+from database.connection import init_db
+from database.seeds.seed import run_seed
+from packages.config import settings
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("assetops.edge_api")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Starting AssetOps-SLM Edge API service...")
+    await init_db()
+    await run_seed()
+    yield
+
+
+app = FastAPI(
+    title="AssetOps-SLM Edge API",
+    version=settings.VERSION,
+    description="Edge API service for Industrial Anomaly Investigation Engine",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(health_router, prefix="/api/v1")
+
+
+@app.get("/")
+async def root():
+    return {"service": "AssetOps-SLM Edge API", "version": settings.VERSION, "status": "ONLINE", "docs_url": "/docs"}

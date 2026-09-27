@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.14.2-pg16
+    container_name: assetops_timescaledb
+    environment:
+      POSTGRES_DB: assetops_slm
+      POSTGRES_USER: assetops_user
+      POSTGRES_PASSWORD: assetops_secure_password_2026
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assetops_user -d assetops_slm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mqtt_broker:
+    image: eclipse-mosquitto:2.0.18
+    container_name: assetops_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  edge_api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.backend
+    container_name: assetops_edge_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://assetops_user:assetops_secure_password_2026@timescaledb:5432/assetops_slm
+      - MQTT_BROKER_HOST=mqtt_broker
+      - SLM_PROVIDER=mock
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mqtt_broker:
+        condition: service_started
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.frontend
+    container_name: assetops_web
+    ports:
+      - "3000:80"
+    depends_on:
+      - edge_api
+
+volumes:
+  timescaledb_data:

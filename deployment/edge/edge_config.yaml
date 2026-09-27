@@ -1,0 +1,12 @@
+version: "1.0"
+mode: "edge_gateway"
+safety_policy: "fail_closed"
+telemetry:
+  mqtt_topic: "industrial/telemetry/#"
+  read_only_protocol_adapters:
+    - modbus_tcp
+    - opc_ua
+slm:
+  provider: "mock"
+  max_tool_calls: 3
+  timeout_seconds: 10.0
