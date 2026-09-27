@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.evidence.bus import EvidenceBusService
 from database.connection import get_db
-from models.db import Asset, StructuredEvidenceObject as DBSEO, TelemetryPoint, User
+from models.db import Asset, StructuredEvidenceObject as DBSEO, TelemetryPoint, User, utc_now
 from packages.audit.audit_logger import AuditLogger
 from packages.auth.security import UserRole, decode_access_token
 from packages.config import settings
@@ -156,7 +156,7 @@ async def run_investigation(
 
             seo_model = SEOBuilder.build(
                 anomaly=type(
-                    "Anom", (), {"anomaly_id": f"ANOM-SYNTH-{req.asset_id}", "equipment_id": req.asset_id, "timestamp": None}
+                    "Anom", (), {"anomaly_id": f"ANOM-SYNTH-{req.asset_id}", "equipment_id": req.asset_id, "timestamp": utc_now()}
                 )(),
                 equipment_info={"name": req.asset_id, "asset_type": "Rotating Equipment", "status": "OPERATIONAL"},
                 historical_telemetry=historical_dicts,
@@ -213,7 +213,8 @@ async def run_investigation(
     sanitized_response = sanitize_untrusted_text(inv_result.final_response)
     sanitized_evidence = sanitize_evidence_object(seo_evidence_sources)
 
-    # 4. Record Audit Log
+    # 4. Record Comprehensive Audit Log
+    model_ver = provider.config.model_name if hasattr(provider, "config") else settings.SLM_MODEL_NAME
     try:
         await audit_logger.log_event(
             db=db,
@@ -221,9 +222,25 @@ async def run_investigation(
             actor_role=user_role.value,
             action="INVESTIGATE_ASSET",
             resource=req.asset_id,
-            request_payload={"query_text": sanitized_query, "request_id": request_id},
+            request_payload={
+                "operator_id": actor_id,
+                "asset_id": req.asset_id,
+                "input_query": sanitized_query,
+                "request_id": request_id,
+                "correlation_id": correlation_id,
+                "seo_id": seo_model.evidence_id if seo_model else "N/A",
+            },
             result_status=inv_result.status,
-            result_payload={"fallback": is_fallback, "latency_ms": latency_ms},
+            result_payload={
+                "investigation_id": investigation_id,
+                "model_version": model_ver,
+                "system_prompt_version": settings.VERSION,
+                "tool_calls": formatted_tool_calls,
+                "final_response": sanitized_response,
+                "fallback": is_fallback,
+                "total_latency_ms": latency_ms,
+                "error_status": inv_result.error_details if is_fallback else None,
+            },
         )
     except Exception as audit_err:
         logger.error(f"Audit log recording failed: {audit_err}")

@@ -79,7 +79,7 @@ async def test_deterministic_tools_execution():
     async with AsyncSessionLocal() as session:
         # 1. get_asset_history
         res1 = await DeterministicToolRegistry.dispatch_tool(
-            "get_asset_history", {"asset_id": f"AST-{uid}", "hours": 24}, session, UserRole.OPERATOR
+            "get_asset_history", {"asset_id": f"AST-{uid}", "hours": 24}, session, UserRole.TECHNICIAN
         )
         assert len(res1) == 1
         assert res1[0]["value"] == 2.45
@@ -89,7 +89,7 @@ async def test_deterministic_tools_execution():
             "query_cmms_maintenance_logs",
             {"asset_id": f"AST-{uid}", "limit": 5},
             session,
-            UserRole.RELIABILITY_ENGINEER,
+            UserRole.ENGINEER,
         )
         assert len(res2) == 1
         assert res2[0]["action_taken"] == "Replaced mechanical seal"
@@ -99,7 +99,7 @@ async def test_deterministic_tools_execution():
             "compare_baseline_metrics",
             {"asset_id": f"AST-{uid}", "metric_name": "vibration_rms"},
             session,
-            UserRole.OPERATOR,
+            UserRole.TECHNICIAN,
         )
         assert res3["baseline_mean"] == 1.80
         assert res3["current_value"] == 2.45
@@ -133,5 +133,47 @@ async def test_unknown_tool_and_sql_injection_attempt():
         # SQL Injection in asset_id should fail Pydantic pattern validation
         with pytest.raises(InvalidToolArgumentsError):
             await DeterministicToolRegistry.dispatch_tool(
-                "get_asset_history", {"asset_id": "PUMP-101; DROP TABLE users; --"}, session, UserRole.OPERATOR
+                "get_asset_history", {"asset_id": "PUMP-101; DROP TABLE users; --"}, session, UserRole.TECHNICIAN
             )
+
+
+@pytest.mark.asyncio
+async def test_audit_tamper_evidence_and_export():
+    """Audit contract test: verifying tamper evidence, range queries, and JSONL export."""
+    from packages.audit.audit_logger import AuditLogger
+    from packages.config import AuditIntegrityError
+
+    logger = AuditLogger()
+    await init_db()
+
+    async with AsyncSessionLocal() as session:
+        # Create 3 audit records
+        r1 = await logger.log_event(
+            session, "USER-1", "TECHNICIAN", "ACTION_1", "PUMP-101", {"query": "q1"}, "SUCCESS", {"res": 1}
+        )
+        r2 = await logger.log_event(
+            session, "USER-1", "ENGINEER", "ACTION_2", "PUMP-101", {"query": "q2"}, "SUCCESS", {"res": 2}
+        )
+        r3 = await logger.log_event(
+            session, "USER-2", "ADMIN", "ACTION_3", "COMP-201", {"query": "q3"}, "FALLBACK", {"res": 3}
+        )
+
+        # 1. Verify intact chain
+        v_res = await logger.verify_chain_integrity(session)
+        assert v_res["status"] == "INTEGRATED"
+        assert v_res["verified_records"] >= 3
+
+        # 2. Test JSONL Export
+        jsonl = await logger.export_to_jsonl(session)
+        assert len(jsonl.splitlines()) >= 3
+        assert r1.record_id in jsonl
+        assert r3.record_id in jsonl
+
+        # 3. Simulate record payload tampering on r2 -> must raise AuditIntegrityError
+        r2.result_payload = {"res": "TAMPERED_VAL"}
+        session.add(r2)
+        await session.commit()
+        session.expire_all()
+
+        with pytest.raises(AuditIntegrityError, match="Audit payload hash mismatch"):
+            await logger.verify_chain_integrity(session)

@@ -48,11 +48,16 @@ async def test_cross_zone_access_restriction():
     # Create second zone and asset for cross-zone test
     from database.connection import AsyncSessionLocal
     from models.db import Asset, PlantZone
+    from sqlalchemy import select
     async with AsyncSessionLocal() as session:
-        z2 = PlantZone(zone_id="ZONE-ISOLATED", plant_id="PLANT-MAIN", name="Isolated Zone")
-        session.add(z2)
-        a2 = Asset(asset_id="PUMP-999", zone_id="ZONE-ISOLATED", name="Isolated Pump", asset_type="Pump", status="OPERATIONAL")
-        session.add(a2)
+        z_res = await session.execute(select(PlantZone).where(PlantZone.zone_id == "ZONE-ISOLATED"))
+        if not z_res.scalar_one_or_none():
+            z2 = PlantZone(zone_id="ZONE-ISOLATED", plant_id="PLANT-MAIN", name="Isolated Zone")
+            session.add(z2)
+        a_res = await session.execute(select(Asset).where(Asset.asset_id == "PUMP-999"))
+        if not a_res.scalar_one_or_none():
+            a2 = Asset(asset_id="PUMP-999", zone_id="ZONE-ISOLATED", name="Isolated Pump", asset_type="Pump", status="OPERATIONAL")
+            session.add(a2)
         await session.commit()
 
     token = create_access_token(

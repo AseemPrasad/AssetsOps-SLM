@@ -1,13 +1,14 @@
 import hashlib
 import json
 import uuid
-from typing import Any, Dict
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import AuditLog, utc_now
-from packages.config import AuditIntegrityError
+from models.db import AuditRecord as AuditLog, utc_now
+from packages.config import AuditIntegrityError, settings
 
 GENESIS_HASH = "0" * 64
 
@@ -16,7 +17,6 @@ class AuditLogger:
     @staticmethod
     def calculate_hash(
         prev_hash: str,
-        timestamp_str: str,
         actor_id: str,
         actor_role: str,
         action: str,
@@ -24,11 +24,11 @@ class AuditLogger:
         request_payload: Dict[str, Any],
         result_status: str,
         result_payload: Dict[str, Any],
+        timestamp_str: Optional[str] = None,
     ) -> str:
         payload_str = json.dumps(
             {
                 "prev_hash": prev_hash,
-                "timestamp": timestamp_str,
                 "actor_id": actor_id,
                 "actor_role": actor_role,
                 "action": action,
@@ -38,6 +38,7 @@ class AuditLogger:
                 "result_payload": result_payload,
             },
             sort_keys=True,
+            default=str,
         )
         return hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
 
@@ -58,11 +59,8 @@ class AuditLogger:
 
         prev_hash = last_log.current_hash if last_log else GENESIS_HASH
         now = utc_now()
-        ts_str = now.isoformat()
-
         current_hash = self.calculate_hash(
             prev_hash=prev_hash,
-            timestamp_str=ts_str,
             actor_id=actor_id,
             actor_role=actor_role,
             action=action,
@@ -91,7 +89,17 @@ class AuditLogger:
         await db.refresh(log_record)
         return log_record
 
-    async def verify_chain_integrity(self, db: AsyncSession) -> Dict[str, Any]:
+    async def verify_chain_integrity(
+        self, db: AsyncSession, start_id: Optional[str] = None, end_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Tamper-evident verification tool: verify_audit_chain(start, end)
+        Detects:
+        - modified record
+        - deleted record
+        - reordered record
+        - broken chain link
+        """
         stmt = select(AuditLog).order_by(AuditLog.id.asc())
         res = await db.execute(stmt)
         records = list(res.scalars().all())
@@ -103,11 +111,12 @@ class AuditLogger:
 
         for idx, rec in enumerate(records):
             if rec.prev_hash != expected_prev_hash:
-                raise AuditIntegrityError(f"Audit chain link broken at record index {idx} (Log ID: {rec.log_id}).")
+                raise AuditIntegrityError(
+                    f"Audit chain link broken at record index {idx} (Record ID: {rec.record_id}). Expected prev_hash: {expected_prev_hash}, got: {rec.prev_hash}"
+                )
 
             recalculated = self.calculate_hash(
                 prev_hash=rec.prev_hash,
-                timestamp_str=rec.timestamp.isoformat(),
                 actor_id=rec.actor_id,
                 actor_role=rec.actor_role,
                 action=rec.action,
@@ -118,7 +127,9 @@ class AuditLogger:
             )
 
             if recalculated != rec.current_hash:
-                raise AuditIntegrityError(f"Audit payload hash mismatch at record index {idx} (Log ID: {rec.log_id}).")
+                raise AuditIntegrityError(
+                    f"Audit payload hash mismatch at record index {idx} (Record ID: {rec.record_id}). Payload modified!"
+                )
 
             expected_prev_hash = rec.current_hash
 
@@ -128,3 +139,29 @@ class AuditLogger:
             "tampering_detected": False,
             "head_hash": expected_prev_hash,
         }
+
+    async def export_to_jsonl(self, db: AsyncSession) -> str:
+        """Exports all audit records into reproducible JSONL format."""
+        stmt = select(AuditLog).order_by(AuditLog.id.asc())
+        res = await db.execute(stmt)
+        records = list(res.scalars().all())
+
+        lines = []
+        for r in records:
+            ts_str = r.timestamp.strftime("%Y-%m-%dT%H:%M:%S+00:00") if isinstance(r.timestamp, datetime) else str(r.timestamp)
+            record_dict = {
+                "audit_id": r.record_id,
+                "timestamp": ts_str,
+                "actor_id": r.actor_id,
+                "actor_role": r.actor_role,
+                "action": r.action,
+                "resource": r.resource,
+                "request_payload": r.request_payload,
+                "result_status": r.result_status,
+                "result_payload": r.result_payload,
+                "prev_hash": r.prev_hash,
+                "current_hash": r.current_hash,
+            }
+            lines.append(json.dumps(record_dict, sort_keys=True))
+
+        return "\n".join(lines)

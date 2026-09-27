@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     SLM_TIMEOUT_SECONDS: float = Field(default=10.0, description="Timeout for SLM generation calls")
     BACKEND_REQUEST_TIMEOUT_SECONDS: float = Field(default=15.0, description="Overall request timeout")
     TOOL_EXECUTION_TIMEOUT_SECONDS: float = Field(default=5.0, description="Max execution time per tool")
+    AUDIT_RETENTION_DAYS: int = Field(default=365, description="Retention policy for audit records in days")
 
     class Config:
         env_file = ".env"

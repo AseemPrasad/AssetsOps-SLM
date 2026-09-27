@@ -101,13 +101,13 @@ async def run_seed():
                 user_id="USR-OPR-01",
                 username="operator",
                 hashed_password=get_password_hash("operator123"),
-                role=UserRole.OPERATOR.value,
+                role=UserRole.TECHNICIAN.value,
             )
             engineer = User(
                 user_id="USR-ENG-01",
                 username="engineer",
                 hashed_password=get_password_hash("engineer123"),
-                role=UserRole.RELIABILITY_ENGINEER.value,
+                role=UserRole.ENGINEER.value,
             )
             session.add_all([admin, operator, engineer])
             logger.info("Seeded Admin, Operator, Engineer users.")

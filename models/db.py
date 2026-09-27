@@ -22,7 +22,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="OPERATOR")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
-    __table_args__ = (CheckConstraint("role IN ('OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN')", name="ck_user_role"),)
+    __table_args__ = (
+        CheckConstraint("role IN ('TECHNICIAN', 'ENGINEER', 'ADMIN', 'OPERATOR', 'RELIABILITY_ENGINEER')", name="ck_user_role"),
+    )
 
 
 # 2. Plant
