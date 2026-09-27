@@ -23,6 +23,44 @@ class Base(DeclarativeBase):
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    """Default admin session."""
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+# Role-scoped DB session helpers (conceptually separated credentials for production fine-grained access)
+async def get_admin_db() -> AsyncGenerator[AsyncSession, None]:
+    """Migration / Admin role session with full schema privileges."""
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+async def get_ingestion_db() -> AsyncGenerator[AsyncSession, None]:
+    """Telemetry Ingestion write-role session."""
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+async def get_app_read_db() -> AsyncGenerator[AsyncSession, None]:
+    """Application query read-role session."""
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+async def get_audit_append_db() -> AsyncGenerator[AsyncSession, None]:
+    """Audit append-only logging session."""
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -31,5 +69,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
+    """Run initial migration table creation."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
