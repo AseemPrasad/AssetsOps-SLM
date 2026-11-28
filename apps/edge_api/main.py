@@ -21,17 +21,22 @@ async def lifespan(app: FastAPI):
     await init_db()
     await run_seed()
 
-    # Non-blocking periodic outbox flusher
+    # Non-blocking periodic outbox flusher with adaptive exponential backoff
     async def outbox_drain_worker():
         outbox = EventOutboxService()
+        delay = 60
+        max_delay = 600  # Cap at 10 minutes when fully disconnected
         while True:
             try:
-                await asyncio.sleep(60)
+                await asyncio.sleep(delay)
                 async with AsyncSessionLocal() as session:
-                    await outbox.drain_outbox(session)
+                    synced = await outbox.drain_outbox(session)
+                    # If events were synced, keep rapid 60s cadence; otherwise back off gently
+                    delay = 60 if synced > 0 else min(delay * 1.5, max_delay)
             except asyncio.CancelledError:
                 break
             except Exception as e:
+                delay = min(delay * 2.0, max_delay)
                 logger.debug(f"Outbox sync tick skipped: {e}")
 
     drain_task = asyncio.create_task(outbox_drain_worker())
@@ -96,3 +101,22 @@ app.include_router(control_plane_router)
 @app.get("/")
 async def root():
     return {"service": "AssetOps-SLM Edge API", "version": settings.VERSION, "status": "ONLINE", "docs_url": "/docs"}
+
+
+# Root-level health check convenience aliases for Kubernetes / Docker / edge orchestrator probes
+from database.connection import get_db
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from apps.edge_api.routers.health import health_check as execute_health_check, readiness_check as execute_readiness_check
+
+
+@app.get("/health", tags=["Health"], include_in_schema=False)
+@app.get("/healthz", tags=["Health"], include_in_schema=False)
+@app.get("/livez", tags=["Health"], include_in_schema=False)
+async def root_health_alias(db: AsyncSession = Depends(get_db)):
+    return await execute_health_check(db)
+
+
+@app.get("/readyz", tags=["Health"], include_in_schema=False)
+async def root_readiness_alias(db: AsyncSession = Depends(get_db)):
+    return await execute_readiness_check(db)

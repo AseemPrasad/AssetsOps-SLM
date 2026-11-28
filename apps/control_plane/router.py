@@ -172,7 +172,12 @@ async def get_gateway_config(gateway_id: str, db: AsyncSession = Depends(get_db)
     """
     Returns active versioned configuration for a gateway.
     """
-    stmt = select(ConfigurationVersion).where(ConfigurationVersion.active == True).order_by(ConfigurationVersion.created_at.desc()).limit(1)
+    stmt = (
+        select(ConfigurationVersion)
+        .where(ConfigurationVersion.active.is_(True))
+        .order_by(ConfigurationVersion.created_at.desc())
+        .limit(1)
+    )
     res = await db.execute(stmt)
     cfg = res.scalar_one_or_none()
 
@@ -204,7 +209,12 @@ async def get_model_manifest(gateway_id: str, db: AsyncSession = Depends(get_db)
     """
     Returns latest active model manifest with checksum and artifact distribution URL for gateway ZTP flow.
     """
-    stmt = select(ModelManifest).where(ModelManifest.active == True).order_by(ModelManifest.created_at.desc()).limit(1)
+    stmt = (
+        select(ModelManifest)
+        .where(ModelManifest.active.is_(True))
+        .order_by(ModelManifest.created_at.desc())
+        .limit(1)
+    )
     res = await db.execute(stmt)
     manifest = res.scalar_one_or_none()
 

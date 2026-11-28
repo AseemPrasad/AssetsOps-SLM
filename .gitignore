@@ -26,7 +26,11 @@ ENV/
 
 # Database & Storage
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
 *.sqlite3
 
 # Node / React

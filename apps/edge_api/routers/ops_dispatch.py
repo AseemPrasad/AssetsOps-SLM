@@ -174,6 +174,22 @@ async def create_work_order_draft(
 
     draft = WorkOrderGenerator.draft_from_seo(seo, custom_notes=custom_notes)
     _ACTIVE_WORK_ORDERS[draft.draft_id] = draft
+
+    # Transparently persist draft to local DB via outbox so it survives power cycles
+    try:
+        from packages.outbox.sync_service import EventOutboxService
+        outbox = EventOutboxService()
+        await outbox.record_outbox_event(
+            db=db,
+            aggregate_type="WORK_ORDER_DRAFT",
+            aggregate_id=draft.draft_id,
+            event_type="WORK_ORDER_CREATED",
+            payload=draft.model_dump(mode="json"),
+            event_id=f"EVT-{draft.draft_id}",
+        )
+    except Exception as e:
+        logger.debug(f"Draft outbox persistence notice: {e}")
+
     return draft
 
 
