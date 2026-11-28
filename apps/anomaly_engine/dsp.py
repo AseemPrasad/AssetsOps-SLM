@@ -1,8 +1,7 @@
-import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List
 
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class SpectralFeatures(BaseModel):

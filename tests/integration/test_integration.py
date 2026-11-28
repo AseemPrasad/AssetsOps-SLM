@@ -1,15 +1,12 @@
-from typing import Dict, List, Optional
+from typing import Dict
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from apps.edge_api.main import app
-from database.connection import AsyncSessionLocal, init_db
-from models.db import Asset, TelemetryPoint
-from packages.slm_runtime.provider import BaseSLMProvider, get_slm_provider
-
-
 from database.connection import init_db
 from database.seeds.seed import run_seed
+from packages.slm_runtime.provider import BaseSLMProvider
 
 
 class FailingSLMProvider(BaseSLMProvider):
@@ -57,7 +54,6 @@ async def test_model_unavailable_fallback_no_http_500():
     await init_db()
     await run_seed()
     # Model unavailable should return 200 with deterministic fallback evidence, NOT HTTP 500
-    from apps.edge_api.routers.investigate import router
     from packages.slm_runtime import provider as prov_mod
 
     original_func = prov_mod.get_slm_provider

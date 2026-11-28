@@ -1,6 +1,7 @@
 import os
-import shutil
+
 import pytest
+
 from packages.model_lifecycle.state_manager import EdgeModelStateManager, ModelManifest
 
 

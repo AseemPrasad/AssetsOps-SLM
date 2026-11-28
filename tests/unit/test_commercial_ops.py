@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
+
 import pytest
 
-from packages.cmms.connectors import LocalBufferCMMSConnector, SAPPMConnector, IBMMaximoConnector
+from apps.reporting.shift_dossier import ShiftDossierGenerator, ShiftHandoverDossier, ShiftHandoverIncident
+from packages.cmms.connectors import IBMMaximoConnector, SAPPMConnector
 from packages.cmms.generator import WorkOrderGenerator
 from packages.cmms.schemas import WorkOrderDraft, WorkOrderPriority, WorkOrderStatus
 from packages.schemas.enterprise import resolve_asset_topology
 from packages.schemas.seo import SEOModel, TelemetryMetricSummary
-from apps.reporting.shift_dossier import ShiftDossierGenerator, ShiftHandoverDossier, ShiftHandoverIncident
 
 
 @pytest.fixture

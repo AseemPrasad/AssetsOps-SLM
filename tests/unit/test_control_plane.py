@@ -3,7 +3,7 @@ from httpx import ASGITransport, AsyncClient
 
 from apps.edge_api.main import app
 from database.connection import AsyncSessionLocal, init_db
-from models.db import ConfigurationVersion, Deployment, EdgeGateway, ModelManifest, Plant, Rollout
+from models.db import Deployment
 from packages.control_plane.identity import IdentityVerificationProvider
 from packages.control_plane.staged_rollout import StagedRolloutEngine
 

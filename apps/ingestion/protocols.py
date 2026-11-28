@@ -1,8 +1,7 @@
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from apps.ingestion.opc_modbus_boundary import ReadOnlyProtocolAdapter
-from packages.config import ProtocolAccessDeniedError
 
 logger = logging.getLogger("assetops.ingestion.protocols")
 

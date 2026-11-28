@@ -1,9 +1,9 @@
 {
-  "model_id": "MOD-FT-20260927",
+  "model_id": "MOD-FT-20261128",
   "base_model": "Qwen/Qwen2.5-Coder-1.5B",
   "finetune_version": "v1.0-lora-r8",
   "dataset_version": "v1.0.0-curated",
-  "training_timestamp": "2026-09-27T19:43:37.691093+00:00",
+  "training_timestamp": "2026-11-28T16:46:01.772849+00:00",
   "quantization_type": "INT8",
   "checksum": "bb36ad50f53a0b04d933742126f8bc67992b05e2759fd2ec1805bacf1f857673",
   "evaluation_metrics": {

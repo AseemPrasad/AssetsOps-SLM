@@ -1,12 +1,11 @@
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Deployment, DeploymentTarget, EdgeGateway, GatewayHeartbeat, Rollout, RolloutEvent, utc_now
+from models.db import DeploymentTarget, GatewayHeartbeat, Rollout, RolloutEvent, utc_now
 
 logger = logging.getLogger("assetops.control_plane.staged_rollout")
 

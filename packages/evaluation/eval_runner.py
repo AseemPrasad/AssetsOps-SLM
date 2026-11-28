@@ -1,9 +1,9 @@
 import json
 import logging
-import os
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel
 
 from packages.config import settings

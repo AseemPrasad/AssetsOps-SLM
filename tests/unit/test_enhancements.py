@@ -1,9 +1,9 @@
 import pytest
-from apps.anomaly_engine.dsp import VibrationSignalProcessor, SpectralFeatures
-from apps.ingestion.protocols import get_protocol_adapter, ProductionModbusTCPClientAdapter
+
+from apps.anomaly_engine.dsp import SpectralFeatures, VibrationSignalProcessor
+from apps.ingestion.protocols import ProductionModbusTCPClientAdapter, get_protocol_adapter
 from packages.config import ProtocolAccessDeniedError
 from packages.slm_runtime.grounding import NumericalGroundingVerifier
-from packages.schemas.seo import SEOModel
 
 
 def test_vibration_signal_processor_dsp():

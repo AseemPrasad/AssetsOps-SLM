@@ -8,14 +8,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.evidence.bus import EvidenceBusService
 from database.connection import get_db
-from models.db import Asset, StructuredEvidenceObject as DBSEO, TelemetryPoint, User, utc_now
+from models.db import Asset, TelemetryPoint, utc_now
+from models.db import StructuredEvidenceObject as DBSEO
 from packages.audit.audit_logger import AuditLogger
 from packages.auth.security import UserRole, decode_access_token
 from packages.config import settings
 from packages.schemas.seo import SEOBuilder, SEOModel
-from packages.slm_runtime.provider import get_slm_provider
 from packages.slm_runtime.tool_call_engine import ConstrainedSLMEngine
 
 logger = logging.getLogger("assetops.edge_api.investigate")

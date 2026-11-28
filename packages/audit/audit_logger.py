@@ -3,13 +3,14 @@ import hashlib
 import json
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import AuditRecord as AuditLog, utc_now
-from packages.config import AuditIntegrityError, settings
+from models.db import AuditRecord as AuditLog
+from models.db import utc_now
+from packages.config import AuditIntegrityError
 
 GENESIS_HASH = "0" * 64
 

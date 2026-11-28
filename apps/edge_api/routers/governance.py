@@ -1,5 +1,6 @@
 import logging
-from typing import Any, Dict
+from typing import Dict
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.connection import get_db
 from models.db import AuditRecord as AuditLog
 from packages.audit.audit_logger import AuditLogger
-from packages.auth.security import UserRole
 from packages.config import settings
 
 logger = logging.getLogger("assetops.edge_api.governance")

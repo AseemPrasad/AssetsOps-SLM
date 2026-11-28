@@ -1,10 +1,11 @@
 from typing import Literal
 
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     PROJECT_NAME: str = "AssetOps-SLM"
     VERSION: str = "1.0.0"
     ENVIRONMENT: str = Field(default="development", json_schema_extra={"env": "ENVIRONMENT"})
@@ -56,9 +57,7 @@ class Settings(BaseSettings):
     INVALID_TOOL_CALL_MAX: float = Field(default=0.01, description="Maximum invalid tool call rate gate (1%)")
     HALLUCINATION_MAX: float = Field(default=0.01, description="Maximum hallucinated fact rate gate (1%)")
 
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
+
 
 
 settings = Settings()

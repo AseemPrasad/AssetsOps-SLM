@@ -95,7 +95,7 @@ export const OneClickDiagnosticCard: React.FC<DiagnosticCardProps> = ({
           <div className="font-semibold text-slate-200">{failureMode}</div>
         </div>
         <div className="rounded-lg bg-slate-900/60 p-2.5 border border-slate-800">
-          <div className="text-xs text-slate-400">Current / Baseline</div>
+          <div className="text-xs text-slate-400">Current / Baseline ({metric})</div>
           <div className="font-semibold text-slate-200 font-mono">
             {currentValue} {unit} <span className="text-xs text-slate-400">({baselineValue} base)</span>
           </div>

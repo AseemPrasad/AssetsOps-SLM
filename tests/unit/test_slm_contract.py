@@ -6,7 +6,7 @@ import pytest
 from database.connection import AsyncSessionLocal, init_db
 from models.db import Asset, TelemetryPoint
 from packages.auth.security import UserRole
-from packages.schemas.seo import SEOBuilder, TelemetryMetricSummary
+from packages.schemas.seo import SEOBuilder
 from packages.slm_runtime.contract import DiscriminatedSLMResponse, PromptInjectionSanitizer
 from packages.slm_runtime.provider import MockSLMProvider
 from packages.slm_runtime.tool_call_engine import ConstrainedSLMEngine

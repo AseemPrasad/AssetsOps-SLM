@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -5,12 +6,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from apps.edge_api.routers.health import router as health_router
-from apps.edge_api.routers.investigate import router as investigate_router
-from apps.edge_api.routers.telemetry import router as telemetry_router
-from database.connection import init_db
+from database.connection import AsyncSessionLocal, init_db
 from database.seeds.seed import run_seed
 from packages.config import settings
+from packages.outbox.sync_service import EventOutboxService
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("assetops.edge_api")
@@ -21,11 +20,29 @@ async def lifespan(app: FastAPI):
     logger.info("Starting AssetOps-SLM Edge API service...")
     await init_db()
     await run_seed()
-    yield
+
+    # Non-blocking periodic outbox flusher
+    async def outbox_drain_worker():
+        outbox = EventOutboxService()
+        while True:
+            try:
+                await asyncio.sleep(60)
+                async with AsyncSessionLocal() as session:
+                    await outbox.drain_outbox(session)
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.debug(f"Outbox sync tick skipped: {e}")
+
+    drain_task = asyncio.create_task(outbox_drain_worker())
+    try:
+        yield
+    finally:
+        drain_task.cancel()
+        await asyncio.gather(drain_task, return_exceptions=True)
 
 
 from packages.auth.middleware import RateLimitMiddleware, RequestSizeLimitMiddleware
-
 from packages.observability.logging import setup_structured_logging
 from packages.observability.metrics import record_request_metrics
 

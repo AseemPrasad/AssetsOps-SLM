@@ -148,6 +148,7 @@ async def test_audit_tamper_evidence_and_export():
 
     async with AsyncSessionLocal() as session:
         from sqlalchemy import delete
+
         from models.db import AuditRecord
         await session.execute(delete(AuditRecord))
         await session.commit()

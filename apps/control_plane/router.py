@@ -1,9 +1,8 @@
 import hashlib
 import uuid
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,14 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.connection import get_db
 from models.db import (
     ConfigurationVersion,
-    Deployment,
     DeploymentTarget,
     EdgeGateway,
     GatewayHeartbeat,
     ModelManifest,
-    Plant,
-    Rollout,
-    RolloutEvent,
     utc_now,
 )
 from packages.control_plane.identity import IdentityVerificationProvider

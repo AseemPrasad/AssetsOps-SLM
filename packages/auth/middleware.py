@@ -1,6 +1,7 @@
 import logging
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, List
+
 from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware

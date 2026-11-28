@@ -1,5 +1,6 @@
 import re
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set
+
 from pydantic import BaseModel, Field
 
 from packages.schemas.seo import SEOModel

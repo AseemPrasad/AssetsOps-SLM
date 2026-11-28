@@ -1,4 +1,3 @@
-import inspect
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -46,9 +45,10 @@ async def test_cross_zone_access_restriction():
     await run_seed()
 
     # Create second zone and asset for cross-zone test
+    from sqlalchemy import select
+
     from database.connection import AsyncSessionLocal
     from models.db import Asset, PlantZone
-    from sqlalchemy import select
     async with AsyncSessionLocal() as session:
         z_res = await session.execute(select(PlantZone).where(PlantZone.zone_id == "ZONE-ISOLATED"))
         if not z_res.scalar_one_or_none():
@@ -171,8 +171,9 @@ async def test_oversized_request_payload_rejection():
 @pytest.mark.asyncio
 async def test_invalid_model_manifest_and_corrupt_checksum_rejection(tmp_path):
     """Verify state manager rejects corrupt checksum and invalid manifest."""
-    from packages.model_lifecycle.state_manager import EdgeModelStateManager, ModelManifest
     import os
+
+    from packages.model_lifecycle.state_manager import EdgeModelStateManager, ModelManifest
 
     manager = EdgeModelStateManager(base_dir=str(tmp_path))
     candidate_path = os.path.join(str(tmp_path), "corrupt.bin")

@@ -20,16 +20,27 @@ class MQTTIngestionService:
     def __init__(self, host: str = settings.MQTT_BROKER_HOST, port: int = settings.MQTT_BROKER_PORT):
         self.host = host
         self.port = port
-        self.client = mqtt.Client() if mqtt else None
+        if mqtt and hasattr(mqtt, "CallbackAPIVersion"):
+            self.client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2)
+        elif mqtt:
+            self.client = mqtt.Client()
+        else:
+            self.client = None
         self.dlq = DeadLetterQueue()
         self.deduplicator = TelemetryDeduplicator()
         self.buffer = BoundedLocalBuffer()
         self._connected = False
+        self._loop = None
 
     def start(self) -> None:
         if not self.client:
             logger.warning("paho-mqtt is not installed. MQTT Ingestion Service operating in offline mode.")
             return
+
+        try:
+            self._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self._loop = None
 
         self.client.on_connect = self._on_connect
         self.client.on_disconnect = self._on_disconnect

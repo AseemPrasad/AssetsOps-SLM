@@ -1,18 +1,17 @@
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.reporting.shift_dossier import ShiftDossierGenerator, ShiftHandoverDossier, ShiftHandoverIncident
 from database.connection import get_db
-from models.db import AnomalyEvent, Asset, AuditRecord, StructuredEvidenceObject, TelemetryPoint
+from models.db import AuditRecord, StructuredEvidenceObject
 from packages.audit.audit_logger import AuditLogger
-from packages.auth.security import UserRole
 from packages.cmms.connectors import LocalBufferCMMSConnector, SAPPMConnector
 from packages.cmms.generator import WorkOrderGenerator
 from packages.cmms.schemas import WorkOrderDraft, WorkOrderStatus

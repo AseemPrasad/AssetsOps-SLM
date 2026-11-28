@@ -1,4 +1,5 @@
 import pytest
+
 from database.connection import AsyncSessionLocal, init_db
 from packages.observability.fault_injector import fault_injector
 from packages.outbox.sync_service import EventOutboxService
