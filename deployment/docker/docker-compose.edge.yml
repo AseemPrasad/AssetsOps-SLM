@@ -1,0 +1,114 @@
+version: '3.8'
+
+# ISA-95 / Purdue Model Network Isolation:
+# ot_telemetry_net: Represents Level 2/3 Cell/Area OT subnet (isolated from WAN/Internet)
+# enterprise_egress_net: Level 3.5 Operations DMZ / Corporate Egress network
+
+networks:
+  ot_telemetry_net:
+    driver: bridge
+    internal: true # Disallows external WAN ingress/egress to protect OT devices
+  enterprise_egress_net:
+    driver: bridge
+
+services:
+  # Edge SLM Inference Engine (Local Edge Ollama Runtime)
+  edge_slm_engine:
+    image: ollama/ollama:latest
+    container_name: assetops_edge_slm
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ot_telemetry_net
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: cdi
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb:2.14.2-pg16
+    container_name: assetops_timescaledb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-assetops_slm}
+      POSTGRES_USER: ${POSTGRES_USER:-assetops_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-assetops_secure_password_2026}
+    networks:
+      - ot_telemetry_net
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-assetops_user} -d ${POSTGRES_DB:-assetops_slm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Hardened MQTTS Broker with TLS
+  mqtt_broker:
+    image: eclipse-mosquitto:2.0.18
+    container_name: assetops_mqtt_secure
+    ports:
+      - "8883:8883"
+    networks:
+      - ot_telemetry_net
+    volumes:
+      - ./mosquitto.tls.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./certs:/mosquitto/config/certs:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  edge_api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.backend
+    container_name: assetops_edge_api
+    ports:
+      - "8000:8000"
+    networks:
+      - ot_telemetry_net
+      - enterprise_egress_net
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-assetops_user}:${POSTGRES_PASSWORD:-assetops_secure_password_2026}@timescaledb:5432/${POSTGRES_DB:-assetops_slm}
+      - MQTT_BROKER_HOST=mqtt_broker
+      - MQTT_BROKER_PORT=8883
+      - MQTT_TLS_ENABLED=true
+      - MQTT_CA_CERT=/mosquitto/config/certs/ca.crt
+      - MQTT_CLIENT_CERT=/mosquitto/config/certs/client.crt
+      - MQTT_CLIENT_KEY=/mosquitto/config/certs/client.key
+      - SLM_PROVIDER=ollama
+      - SLM_BASE_URL=http://edge_slm_engine:11434
+      - SLM_MODEL_NAME=${SLM_MODEL_NAME:-qwen2.5-coder:1.5b}
+      - SECRET_KEY=${SECRET_KEY}
+      - SAP_PM_ENDPOINT=${SAP_PM_ENDPOINT}
+      - SAP_PM_API_KEY=${SAP_PM_API_KEY}
+      - MAXIMO_ENDPOINT=${MAXIMO_ENDPOINT}
+      - MAXIMO_API_KEY=${MAXIMO_API_KEY}
+    volumes:
+      - ./certs:/mosquitto/config/certs:ro
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mqtt_broker:
+        condition: service_started
+      edge_slm_engine:
+        condition: service_started
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.frontend
+    container_name: assetops_web
+    ports:
+      - "3000:80"
+    networks:
+      - enterprise_egress_net
+    depends_on:
+      - edge_api
+
+volumes:
+  timescaledb_data:
+  ollama_models:
+  mosquitto_data:

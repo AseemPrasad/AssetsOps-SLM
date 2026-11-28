@@ -225,7 +225,7 @@ class DeterministicToolRegistry:
         except Exception as e:
             raise InvalidToolArgumentsError(f"Invalid arguments for 'list_correlated_assets': {e}")
 
-        stmt = select(Asset).where(Asset.zone_id == args.plant_zone).limit(args.max_rows)
+        stmt = select(Asset).where(Asset.zone_id == args.plant_zone).order_by(Asset.created_at.desc() if hasattr(Asset, "created_at") else Asset.asset_id.desc()).limit(args.max_rows)
 
         try:
             res = await db.execute(stmt)

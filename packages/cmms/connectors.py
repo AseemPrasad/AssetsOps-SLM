@@ -3,7 +3,10 @@ import uuid
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional
 
+import httpx
+
 from packages.cmms.schemas import WorkOrderDraft, WorkOrderStatus
+from packages.config.config import settings
 
 logger = logging.getLogger("assetops.cmms.connectors")
 
@@ -84,7 +87,44 @@ class SAPPMConnector(BaseCMMSConnector):
 
     async def dispatch_order(self, draft: WorkOrderDraft) -> Dict[str, Any]:
         payload = self.build_sap_payload(draft)
-        # Production simulation / API dispatch
+        endpoint = settings.SAP_PM_ENDPOINT or self.endpoint_url
+        headers = {"Content-Type": "application/json"}
+        if settings.SAP_PM_API_KEY:
+            headers["Authorization"] = f"Bearer {settings.SAP_PM_API_KEY}"
+
+        # If live HTTP endpoint is configured and active, dispatch over network
+        if settings.SAP_PM_ENDPOINT and not settings.SAP_PM_ENDPOINT.startswith("https://sap.plant.internal"):
+            try:
+                async with httpx.AsyncClient(timeout=settings.CMMS_REQUEST_TIMEOUT_SECONDS) as client:
+                    resp = await client.post(endpoint, json=payload, headers=headers)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    order_num = data.get("d", {}).get("OrderNumber", f"SAP-{uuid.uuid4().hex[:8].upper()}")
+                    draft.status = WorkOrderStatus.DISPATCHED
+                    draft.external_system = "SAP_PM"
+                    draft.external_order_id = order_num
+                    return {
+                        "success": True,
+                        "system": "SAP_PM",
+                        "external_order_id": order_num,
+                        "status": "CREATED_IN_SAP_PM",
+                    }
+            except Exception as exc:
+                logger.warning(f"Live SAP PM dispatch failed: {exc}. Buffering locally.")
+                # Safe fallback to local buffer on transient network fault
+                order_num = f"SAP-LOCAL-BUF-{uuid.uuid4().hex[:8].upper()}"
+                draft.status = WorkOrderStatus.DRAFT
+                draft.external_system = "SAP_PM_BUFFERED"
+                draft.external_order_id = order_num
+                return {
+                    "success": False,
+                    "buffered": True,
+                    "error": str(exc),
+                    "external_order_id": order_num,
+                    "status": "QUEUED_FOR_OUTBOX_SYNC",
+                }
+
+        # Plant simulation / mock mode
         order_num = f"SAP-PM-{uuid.uuid4().hex[:8].upper()}"
         draft.status = WorkOrderStatus.DISPATCHED
         draft.external_system = "SAP_PM"
@@ -123,6 +163,42 @@ class IBMMaximoConnector(BaseCMMSConnector):
 
     async def dispatch_order(self, draft: WorkOrderDraft) -> Dict[str, Any]:
         payload = self.build_maximo_payload(draft)
+        endpoint = settings.MAXIMO_ENDPOINT or self.endpoint_url
+        headers = {"Content-Type": "application/json"}
+        if settings.MAXIMO_API_KEY:
+            headers["apikey"] = settings.MAXIMO_API_KEY
+
+        # If live HTTP endpoint is configured and active, dispatch over network
+        if settings.MAXIMO_ENDPOINT and not settings.MAXIMO_ENDPOINT.startswith("https://maximo.plant.internal"):
+            try:
+                async with httpx.AsyncClient(timeout=settings.CMMS_REQUEST_TIMEOUT_SECONDS) as client:
+                    resp = await client.post(endpoint, json=payload, headers=headers)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    maximo_wonum = data.get("wonum", payload["wonum"])
+                    draft.status = WorkOrderStatus.DISPATCHED
+                    draft.external_system = "IBM_MAXIMO"
+                    draft.external_order_id = maximo_wonum
+                    return {
+                        "success": True,
+                        "system": "IBM_MAXIMO",
+                        "external_order_id": maximo_wonum,
+                        "status": "CREATED_IN_MAXIMO",
+                    }
+            except Exception as exc:
+                logger.warning(f"Live IBM Maximo dispatch failed: {exc}. Buffering locally.")
+                maximo_wonum = f"MAXIMO-BUF-{uuid.uuid4().hex[:6].upper()}"
+                draft.status = WorkOrderStatus.DRAFT
+                draft.external_system = "IBM_MAXIMO_BUFFERED"
+                draft.external_order_id = maximo_wonum
+                return {
+                    "success": False,
+                    "buffered": True,
+                    "error": str(exc),
+                    "external_order_id": maximo_wonum,
+                    "status": "QUEUED_FOR_OUTBOX_SYNC",
+                }
+
         maximo_wonum = payload["wonum"]
         draft.status = WorkOrderStatus.DISPATCHED
         draft.external_system = "IBM_MAXIMO"

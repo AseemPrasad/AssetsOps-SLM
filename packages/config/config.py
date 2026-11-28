@@ -57,6 +57,22 @@ class Settings(BaseSettings):
     INVALID_TOOL_CALL_MAX: float = Field(default=0.01, description="Maximum invalid tool call rate gate (1%)")
     HALLUCINATION_MAX: float = Field(default=0.01, description="Maximum hallucinated fact rate gate (1%)")
 
+    # Gate 3: Plant Security & PKI / MQTTS
+    MQTT_TLS_ENABLED: bool = Field(default=False, json_schema_extra={"env": "MQTT_TLS_ENABLED"})
+    MQTT_CA_CERT: str | None = Field(default=None, json_schema_extra={"env": "MQTT_CA_CERT"})
+    MQTT_CLIENT_CERT: str | None = Field(default=None, json_schema_extra={"env": "MQTT_CLIENT_CERT"})
+    MQTT_CLIENT_KEY: str | None = Field(default=None, json_schema_extra={"env": "MQTT_CLIENT_KEY"})
+
+    # Gate 4: Enterprise CMMS Integration (SAP PM / IBM Maximo)
+    CMMS_ACTIVE_SYSTEM: Literal["SAP_PM", "IBM_MAXIMO", "LOCAL_EDGE_BUFFER"] = Field(
+        default="LOCAL_EDGE_BUFFER", json_schema_extra={"env": "CMMS_ACTIVE_SYSTEM"}
+    )
+    SAP_PM_ENDPOINT: str | None = Field(default=None, json_schema_extra={"env": "SAP_PM_ENDPOINT"})
+    SAP_PM_API_KEY: str | None = Field(default=None, json_schema_extra={"env": "SAP_PM_API_KEY"})
+    MAXIMO_ENDPOINT: str | None = Field(default=None, json_schema_extra={"env": "MAXIMO_ENDPOINT"})
+    MAXIMO_API_KEY: str | None = Field(default=None, json_schema_extra={"env": "MAXIMO_API_KEY"})
+    CMMS_REQUEST_TIMEOUT_SECONDS: float = Field(default=5.0, description="Timeout for external CMMS API dispatch")
+
 
 
 
