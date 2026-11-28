@@ -43,6 +43,6 @@ jobs:
 
       - name: Install & Build Web Frontend
         run: |
-          cd apps/web
+          cd frontend
           npm install
           npm run build

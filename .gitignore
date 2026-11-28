@@ -33,6 +33,11 @@ ENV/
 *.sqlite-wal
 *.sqlite3
 
+# Industrial Security & PKI Private Keys
+deployment/docker/certs/*.key
+deployment/docker/certs/*.crt
+!deployment/docker/certs/.gitkeep
+
 # Node / React
 node_modules/
 frontend/node_modules/

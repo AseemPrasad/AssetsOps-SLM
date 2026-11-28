@@ -3,7 +3,7 @@
   "base_model": "Qwen/Qwen2.5-Coder-1.5B",
   "finetune_version": "v1.0-lora-r8",
   "dataset_version": "v1.0.0-curated",
-  "training_timestamp": "2026-11-28T17:31:14.380644+00:00",
+  "training_timestamp": "2026-11-28T19:51:58.575576+00:00",
   "quantization_type": "INT8",
   "checksum": "bb36ad50f53a0b04d933742126f8bc67992b05e2759fd2ec1805bacf1f857673",
   "evaluation_metrics": {

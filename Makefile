@@ -12,7 +12,7 @@ help:
 
 install:
 	pip install -e .[dev]
-	cd apps/web && npm install
+	cd frontend && npm install
 
 test:
 	python -m pytest tests/
