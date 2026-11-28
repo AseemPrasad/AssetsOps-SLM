@@ -65,12 +65,14 @@ from apps.control_plane.router import router as control_plane_router
 from apps.edge_api.routers.governance import router as governance_router
 from apps.edge_api.routers.health import router as health_router
 from apps.edge_api.routers.investigate import router as investigate_router
+from apps.edge_api.routers.ops_dispatch import router as ops_dispatch_router
 from apps.edge_api.routers.telemetry import router as telemetry_router
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(telemetry_router, prefix="/api/v1")
 app.include_router(investigate_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
+app.include_router(ops_dispatch_router, prefix="/api/v1")
 app.include_router(control_plane_router)
 
 
