@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import uuid
@@ -12,8 +13,13 @@ from packages.config import AuditIntegrityError, settings
 
 GENESIS_HASH = "0" * 64
 
+# Global write lock to serialize audit block creation and prevent blockchain forks under async concurrency
+_AUDIT_WRITE_LOCK = asyncio.Lock()
+
 
 class AuditLogger:
+    def __init__(self):
+        self._lock = _AUDIT_WRITE_LOCK
     @staticmethod
     def calculate_hash(
         prev_hash: str,
@@ -53,41 +59,42 @@ class AuditLogger:
         result_status: str,
         result_payload: Dict[str, Any],
     ) -> AuditLog:
-        stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(1)
-        res = await db.execute(stmt)
-        last_log = res.scalar_one_or_none()
+        async with self._lock:
+            stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(1)
+            res = await db.execute(stmt)
+            last_log = res.scalar_one_or_none()
 
-        prev_hash = last_log.current_hash if last_log else GENESIS_HASH
-        now = utc_now()
-        current_hash = self.calculate_hash(
-            prev_hash=prev_hash,
-            actor_id=actor_id,
-            actor_role=actor_role,
-            action=action,
-            resource=resource,
-            request_payload=request_payload,
-            result_status=result_status,
-            result_payload=result_payload,
-        )
+            prev_hash = last_log.current_hash if last_log else GENESIS_HASH
+            now = utc_now()
+            current_hash = self.calculate_hash(
+                prev_hash=prev_hash,
+                actor_id=actor_id,
+                actor_role=actor_role,
+                action=action,
+                resource=resource,
+                request_payload=request_payload,
+                result_status=result_status,
+                result_payload=result_payload,
+            )
 
-        log_record = AuditLog(
-            record_id=f"AUD-{uuid.uuid4().hex[:12].upper()}",
-            timestamp=now,
-            actor_id=actor_id,
-            actor_role=actor_role,
-            action=action,
-            resource=resource,
-            request_payload=request_payload,
-            result_status=result_status,
-            result_payload=result_payload,
-            prev_hash=prev_hash,
-            current_hash=current_hash,
-        )
+            log_record = AuditLog(
+                record_id=f"AUD-{uuid.uuid4().hex[:12].upper()}",
+                timestamp=now,
+                actor_id=actor_id,
+                actor_role=actor_role,
+                action=action,
+                resource=resource,
+                request_payload=request_payload,
+                result_status=result_status,
+                result_payload=result_payload,
+                prev_hash=prev_hash,
+                current_hash=current_hash,
+            )
 
-        db.add(log_record)
-        await db.commit()
-        await db.refresh(log_record)
-        return log_record
+            db.add(log_record)
+            await db.commit()
+            await db.refresh(log_record)
+            return log_record
 
     async def verify_chain_integrity(
         self, db: AsyncSession, start_id: Optional[str] = None, end_id: Optional[str] = None

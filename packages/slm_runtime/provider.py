@@ -41,6 +41,15 @@ class BaseSLMProvider(ABC):
     async def generate(self, prompt: str, system_prompt: str) -> str:
         pass
 
+    async def generate_structured(
+        self, prompt: str, system_prompt: str, grammar: Optional[str] = None
+    ) -> str:
+        """
+        Structured generation with optional grammar-guided decoding.
+        Defaults to standard generate() if not overridden by provider.
+        """
+        return await self.generate(prompt, system_prompt)
+
     @abstractmethod
     async def health_check(self) -> Dict[str, Any]:
         pass

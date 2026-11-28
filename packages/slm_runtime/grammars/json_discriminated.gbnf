@@ -1,0 +1,20 @@
+# GBNF grammar enforcing DiscriminatedSLMResponse (call_tool OR respond)
+root ::= "{" ws ( call-tool-branch | respond-branch ) "}" ws
+
+call-tool-branch ::= "\"action\":" ws "\"call_tool\"," ws "\"tool_name\":" ws tool-name-val "," ws "\"tool_args\":" ws object-val "," ws "\"text\":" ws "null"
+
+respond-branch ::= "\"action\":" ws "\"respond\"," ws "\"tool_name\":" ws "null," ws "\"tool_args\":" ws "{}," ws "\"text\":" ws string-val
+
+tool-name-val ::= "\"get_asset_history\"" | "\"query_cmms_maintenance_logs\"" | "\"compare_baseline_metrics\"" | "\"list_correlated_assets\""
+
+object-val ::= "{" ws ( string-val ":" ws value ( "," ws string-val ":" ws value )* )? ws "}"
+
+value ::= object-val | array-val | string-val | number-val | "true" | "false" | "null"
+
+array-val ::= "[" ws ( value ( "," ws value )* )? ws "]"
+
+string-val ::= "\"" ( [^"\\\x00-\x1f] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]) )* "\""
+
+number-val ::= ("-"? [0-9]+ ("." [0-9]+)? ([eE] [-+]? [0-9]+)?)
+
+ws ::= [ \t\n\r]*
